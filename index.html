@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporal ultrasound workstation</title>
+<meta name="description" content="Physics-based simulator for a wearable transcranial Doppler probe: temporal-window scan, transducer design, beamforming, reference devices and acoustic safety. All data simulated.">
+<meta name="theme-color" content="#0a0b0c">
+<meta property="og:title" content="Temporal ultrasound workstation">
+<meta property="og:description" content="Physics-based simulator for a wearable transcranial Doppler probe: temporal-window scan, transducer design, beamforming, reference devices and acoustic safety. All data simulated.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0c'/%3E%3Cpath d='M9 8 Q16 16 9 24' fill='none' stroke='%234cc3d9' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M15 8 Q22 16 15 24' fill='none' stroke='%234cc3d9' stroke-width='2.2' stroke-linecap='round' opacity='.6'/%3E%3Cpath d='M21 8 Q28 16 21 24' fill='none' stroke='%234cc3d9' stroke-width='2.2' stroke-linecap='round' opacity='.3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0b0c;--p:#111214;--p2:#16171a;--ln:#222428;--ln2:#2f3237;--t:#ededed;--t2:#a1a6ab;--t3:#6d7378;
+--cyan:#4cc3d9;--amber:#e3a33f;--green:#5cc98a;--red:#e5534b;--blue:#4f8fe6;--violet:#a28cf0;
+--mono:"Geist Mono",ui-monospace,Menlo,monospace;--sans:Geist,ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--t);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--t2)}
+canvas{display:block;width:100%}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(10,11,12,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--ln)}
+.hd{max-width:1480px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:32px}
+.brand{font-weight:600;font-size:16px;letter-spacing:-.01em;white-space:nowrap}
+.brand span{color:var(--t3);font-weight:400;margin-left:6px}
+nav{display:flex;gap:4px;height:100%;overflow-x:auto;scrollbar-width:none}
+nav a{display:flex;align-items:center;padding:0 12px;color:var(--t2);text-decoration:none;font-size:14.5px;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+nav a:hover{color:var(--t)}
+nav a.on{color:var(--t);border-bottom-color:var(--t)}
+.hd .sp{flex:1}
+.simtag{font:500 11px var(--mono);letter-spacing:.06em;color:var(--amber);border:1px solid #4a3a1c;padding:3px 7px;border-radius:3px;white-space:nowrap}
+.btn{background:var(--p2);border:1px solid var(--ln2);border-radius:5px;padding:7px 12px;cursor:pointer;font-size:13.5px;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:#464a50}
+.btn.pri{background:var(--t);color:#0a0b0c;border-color:var(--t)}
+.btn.pri:hover{background:#fff}
+.btn.sm{padding:4px 9px;font-size:12.5px}
+
+main{max-width:1480px;margin:0 auto;padding:28px 24px 64px}
+section.view{display:none}
+section.view.on{display:block}
+.vh{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:20px;flex-wrap:wrap}
+h1{font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0}
+.vh p{margin:6px 0 0;color:var(--t2);font-size:15px;max-width:720px}
+h2{font-size:16px;font-weight:600;margin:0;letter-spacing:-.005em}
+.pn{background:var(--p);border:1px solid var(--ln);border-radius:8px;min-width:0}
+.pn>.ph{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 0}
+.pn>.pb{padding:12px 16px 16px}
+.cap{font-size:12.5px;color:var(--t3);margin:8px 0 0}
+.mono{font-family:var(--mono)}
+
+/* layout */
+.wrk{display:grid;grid-template-columns:292px minmax(0,1fr);gap:20px;align-items:start}
+.rail{position:sticky;top:76px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 92px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+.grp{padding:14px 0;border-bottom:1px solid var(--ln)}
+.grp:first-child{padding-top:0}
+.grp>h2,.grp>summary{margin-bottom:12px}
+details.grp>summary{cursor:pointer;list-style:none;font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+details.grp>summary::after{content:'+';color:var(--t3);font-weight:400;font-size:18px}
+details.grp[open]>summary::after{content:'–'}
+details.grp:not([open])>summary{margin-bottom:0}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+.g2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+.g2e{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+
+/* controls */
+.sl{margin:0 0 14px}
+.sl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--t2);margin-bottom:6px}
+.sl output{font:500 13px var(--mono);color:var(--t)}
+.sl output small{color:var(--t3);font-size:12px;margin-left:3px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--ln2);border-radius:1px}
+input[type=range]::-moz-range-track{height:2px;background:var(--ln2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--t);margin-top:-6px;border:0}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--t);border:0}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+select{width:100%;background:var(--p2);border:1px solid var(--ln2);border-radius:5px;padding:8px 10px;font-size:14px;cursor:pointer}
+.seg{display:flex;border:1px solid var(--ln2);border-radius:6px;overflow:hidden;width:100%}
+.seg button{flex:1;background:transparent;border:0;border-left:1px solid var(--ln2);padding:7px 6px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--t2);white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button:hover{color:var(--t)}
+.seg button.on{background:#25282c;color:var(--t)}
+.seg.inl{width:auto;display:inline-flex}
+.seg.inl button{flex:none;padding:6px 12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lab{font-size:13.5px;color:var(--t2);margin:0 0 6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--t2);cursor:pointer;margin:0 0 10px}
+.chk input{accent-color:#d8d8d8;width:15px;height:15px;margin:0}
+.devnote{font-size:12.5px;color:var(--t3);margin:8px 0 0;line-height:1.45}
+.devnote b{color:var(--t2);font-weight:500}
+
+/* readouts */
+.verdict{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.verdict i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--t3)}
+.verdict.ok i{background:var(--green)}.verdict.warn i{background:var(--amber)}.verdict.bad i{background:var(--red)}
+.vsub{color:var(--t2);font-size:13.5px;margin:0 0 16px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.kv>div{background:var(--p);padding:12px 14px}
+.kv span{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--t2)}
+.kv b{display:block;font:500 24px/1.2 var(--mono);letter-spacing:-.02em;margin-top:4px;color:var(--t)}
+.kv b small{font-size:13px;color:var(--t3);margin-left:4px;font-weight:400}
+.kv.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kv.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.kv.c7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.bad-t{color:var(--red)!important}.warn-t{color:var(--amber)!important}.ok-t{color:var(--green)!important}
+.ev{display:inline-block;width:6px;height:6px;border-radius:1px;flex:none;cursor:help;margin-left:6px;vertical-align:1px}
+.kv span .ev,.mini dt .ev{margin-left:0}
+.e1{background:#8fb7ff}.e2{background:var(--green)}.e3{background:#7fd1c7}.e4{background:#8a9096}.e5{background:var(--amber)}.e6{background:var(--violet)}.e7{background:transparent;border:1px solid #6d7378}
+.mini{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:13px;margin:0}
+.mini dt{color:var(--t2);display:flex;gap:6px;align-items:center}
+.mini dd{margin:0;font-family:var(--mono);text-align:right}
+
+/* monitor */
+.mon{background:#000;border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+.mon-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid var(--ln);background:var(--p);flex-wrap:wrap}
+.mon-r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--ln);background:var(--p)}
+.mon-r>div{padding:10px 14px;border-left:1px solid var(--ln)}
+.mon-r>div:first-child{border-left:0}
+.mon-r span{font-size:12px;color:var(--t2)}
+.mon-r b{display:block;font:500 22px/1.2 var(--mono);letter-spacing:-.02em}
+.mon-r b small{font-size:12px;color:var(--t3);margin-left:3px;font-weight:400}
+.cvwrap{position:relative}
+.ovl{position:absolute;left:12px;top:10px;font:12px var(--mono);color:#c9cdd1;pointer-events:none;white-space:pre}
+
+/* chips / tables */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{background:transparent;border:1px solid var(--ln2);border-radius:5px;padding:6px 11px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--t2)}
+.chips button:hover{color:var(--t)}
+.chips button.on{background:var(--t);border-color:var(--t);color:#0a0b0c}
+.note{font-size:13px;color:var(--t2);margin:10px 0 0;padding-left:10px;border-left:2px solid var(--amber)}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--t2);margin-top:8px}
+.lg i{display:inline-block;width:12px;height:2px;vertical-align:middle;margin-right:6px}
+
+/* gauges */
+.gauge{padding:14px 16px;border-bottom:1px solid var(--ln)}
+.gauge:last-child{border-bottom:0}
+.gauge .top{display:flex;justify-content:space-between;align-items:baseline}
+.gauge .top span{font-size:14px;font-weight:500}
+.gauge .top b{font:500 22px var(--mono);letter-spacing:-.02em}
+.gauge .top b small{font-size:12px;color:var(--t3);margin-left:3px;font-weight:400}
+.trk{position:relative;height:6px;background:#1c1e21;border-radius:3px;margin:10px 0 18px}
+.trk>i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--green)}
+.trk>u{position:absolute;top:-4px;height:14px;width:1px;background:#8a9096;text-decoration:none}
+.trk>u em{position:absolute;top:15px;transform:translateX(-50%);font:11px var(--mono);font-style:normal;color:var(--t3);white-space:nowrap}
+.stk{display:flex;height:12px;border-radius:3px;overflow:hidden;background:#1c1e21;margin:6px 0 12px}
+.stk i{height:100%}
+.pl{display:grid;grid-template-columns:12px 1fr auto;gap:6px 10px;font-size:13px;align-items:center}
+.pl i{width:10px;height:10px;border-radius:2px}
+.pl b{font:500 13px var(--mono)}
+table.lim{width:100%;border-collapse:collapse;font-size:13px}
+table.lim td,table.lim th{padding:9px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+table.lim th{font-weight:500;color:var(--t3);font-size:12px}
+table.lim td.n{font-family:var(--mono);white-space:nowrap}
+
+/* devices */
+.dev{display:flex;flex-direction:column}
+.dev .pb{flex:1;display:flex;flex-direction:column}
+.dev h2{font-size:19px}
+.dev .tech{color:var(--t2);font-size:13.5px;margin:4px 0 14px;min-height:40px}
+.dev .mini{margin-bottom:14px}
+.caps{display:flex;gap:4px;margin:0 0 16px;flex-wrap:wrap}
+.caps span{font:500 11.5px var(--mono);padding:3px 7px;border-radius:3px;border:1px solid var(--ln2);color:var(--t3)}
+.caps span.y{background:#e8e8e8;color:#0a0b0c;border-color:#e8e8e8}
+.caps span.p{border-color:#8a9096;color:var(--t)}
+.caps span.t{border-style:dashed;color:var(--violet);border-color:#5b4f8a}
+.dev .act{margin-top:auto;display:flex;gap:8px;align-items:center}
+.dev.cur{border-color:#55595f}
+
+/* drawer */
+.drawer{position:fixed;inset:0 0 0 auto;width:min(560px,100vw);background:var(--p);border-left:1px solid var(--ln2);z-index:40;transform:translateX(100%);transition:transform .2s ease;overflow:auto;padding:24px}
+.drawer.on{transform:none}
+.drawer h1{font-size:24px}
+.drawer ol{padding-left:20px;margin:16px 0}
+.drawer li{margin:0 0 10px;font-size:13.5px;color:var(--t2)}
+.drawer li a{word-break:break-all}
+.evl{display:grid;grid-template-columns:10px 1fr;gap:6px 10px;font-size:13px;color:var(--t2);align-items:center;margin-top:12px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:39;display:none}
+.scrim.on{display:block}
+
+@media (max-width:1180px){.g2{grid-template-columns:1fr}.kv.c6,.kv.c7{grid-template-columns:repeat(3,1fr)}.g3{grid-template-columns:1fr 1fr}}
+@media (max-width:900px){.wrk{grid-template-columns:1fr}.rail{position:static;max-height:none;order:2}.g2e,.g3{grid-template-columns:1fr}.mon-r{grid-template-columns:repeat(4,1fr)}.mon-r>div:nth-child(5){border-left:0}.hd{gap:10px 16px;padding:10px 14px 0;flex-wrap:wrap;height:auto}nav{order:3;width:100%;height:40px;margin:0 -12px}.hd .sp{display:none}#refBtn{margin-left:auto}.brand span,.simtag{display:none}main{padding:20px 14px 48px}h1{font-size:25px}}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+ <div class="brand">Temporal Ultrasound<span>Simulator</span></div>
+ <nav id="nav"><a href="#scan">Scan</a><a href="#transducer">Transducer</a><a href="#beam">Beam</a><a href="#devices">Devices</a><a href="#safety">Safety</a></nav>
+ <div class="sp"></div>
+ <span class="simtag" title="Every signal and image on this page is generated by a physics model, not measured">SIMULATED DATA</span>
+ <button class="btn" id="refBtn">References</button>
+</div></header>
+
+<main>
+<!-- SCAN -->
+<section class="view" id="v-scan">
+ <div class="vh"><div><h1>Transcranial scan</h1><p>Aim a wearable probe through the temporal window and see what the receiver would get.</p></div></div>
+ <div class="wrk">
+  <aside class="rail">
+   <div class="grp"><h2>Device</h2><select id="devSel"></select><p class="devnote" id="devNote"></p></div>
+   <div class="grp"><h2>Target</h2><div class="seg" id="tgtSeg"></div>
+    <p class="lab" style="margin-top:14px">Temporal window</p><div class="seg" id="winSeg"></div>
+    <p class="lab" style="margin-top:14px">Side</p><div class="seg" id="sideSeg"><button data-s="L">Left</button><button data-s="R">Right</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="aim">Auto-aim</button><button class="btn" id="reset">Reset</button></div>
+   </div>
+   <div class="grp" id="ctlAcq"><h2>Acquisition</h2></div>
+   <details class="grp"><summary>Anatomy &amp; flow</summary><div id="ctlAnat"></div></details>
+   <details class="grp"><summary>Hardware</summary><div id="ctlHw"></div></details>
+  </aside>
+  <div class="stack">
+   <div class="g2">
+    <div class="pn"><div class="ph"><h2>Axial slice at the circle of Willis</h2><span class="cap" style="margin:0">schematic, to scale</span></div>
+     <div class="pb"><canvas id="anat" height="440" aria-label="Axial head slice with probe and ultrasound beam"></canvas>
+     <div class="lg"><span><i style="background:var(--cyan)"></i>Beam</span><span><i style="background:var(--green)"></i>Sample gate</span><span><i style="background:var(--red);height:6px;width:6px;border-radius:50%"></i>Arteries</span><span id="layerTxt" class="mono" style="margin-left:auto;color:var(--t3)"></span></div></div></div>
+    <div class="pn"><div class="pb" style="padding-top:18px">
+     <div class="verdict" id="verdict"><i></i><span></span></div><p class="vsub" id="vsub"></p>
+     <div class="kv" id="ro"></div>
+     <dl class="mini" id="ro2" style="margin-top:16px"></dl>
+    </div></div>
+   </div>
+   <div class="mon">
+    <div class="mon-h"><div class="seg inl" id="monSeg"></div><span class="cap mono" id="monInfo" style="margin:0"></span></div>
+    <div class="cvwrap"><canvas id="mon" height="320"></canvas></div>
+    <div class="mon-r" id="monRo"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TRANSDUCER -->
+<section class="view" id="v-transducer">
+ <div class="vh"><div><h1>Transducer</h1><p>Design one element and the array: material, stack and electrical load set the pulse, bandwidth and beam.</p></div>
+  <button class="btn pri" id="tlUse">Use in scan</button></div>
+ <div class="wrk">
+  <aside class="rail" id="ctlTL"></aside>
+  <div class="stack">
+   <div class="chips" id="tlMat"></div>
+   <div class="kv c6" id="tlRo"></div>
+   <div id="tlWarn"></div>
+   <div class="g2e">
+    <div class="pn"><div class="ph"><h2>Stack cross-section</h2></div><div class="pb"><canvas id="tlx" height="250"></canvas><p class="cap" id="tlxNote"></p></div></div>
+    <div class="pn"><div class="ph"><h2>Electrical impedance |Z|</h2><span class="cap" style="margin:0">Ω vs MHz</span></div><div class="pb"><canvas id="c_tlz" height="250"></canvas>
+     <div class="lg"><span><i style="background:var(--cyan)"></i>Loaded in tissue</span><span><i style="background:#5d6a73"></i>Air-loaded</span><span><i style="background:var(--violet)"></i>BVD fit</span></div></div></div>
+    <div class="pn"><div class="ph"><h2>Pulse-echo waveform</h2><span class="cap" style="margin:0">mV per volt, flat reflector</span></div><div class="pb"><canvas id="c_tle" height="230"></canvas></div></div>
+    <div class="pn"><div class="ph"><h2>Frequency response</h2><span class="cap" style="margin:0">dB, normalised</span></div><div class="pb"><canvas id="c_tlf" height="230"></canvas>
+     <div class="lg"><span><i style="background:var(--amber)"></i>Transmit</span><span><i style="background:var(--green)"></i>Receive</span><span><i style="background:var(--violet)"></i>Pulse-echo</span></div></div></div>
+   </div>
+   <div class="pn"><div class="ph"><h2>Beam profile</h2><span class="cap" style="margin:0" id="tlbCap"></span></div><div class="pb"><canvas id="c_tlb" height="220"></canvas>
+    <div class="lg"><span><i style="background:var(--cyan)"></i>In-plane (electronic focus)</span><span><i style="background:var(--violet)"></i>Elevation (lens)</span></div></div></div>
+   <dl class="mini pn" id="tlRo2" style="padding:16px"></dl>
+  </div>
+ </div>
+</section>
+
+<!-- BEAM -->
+<section class="view" id="v-beam">
+ <div class="vh"><div><h1>Beamforming</h1><p>Fire the array, steer and focus, then see how a small aperture and the skull limit the image.</p></div></div>
+ <div class="wrk">
+  <aside class="rail" id="ctlBF"></aside>
+  <div class="stack">
+   <div class="chips" id="bfMeth"></div>
+   <div class="kv c6" id="bfRo"></div>
+   <div class="g2">
+    <div class="pn"><div class="ph"><div class="seg inl" id="bfDisp"><button data-d="snap">Wavefront</button><button data-d="int">Intensity</button></div><div class="row"><span class="cap mono" id="bfT" style="margin:0"></span><button class="btn sm" id="bfPlay">Pause</button></div></div>
+     <div class="pb"><canvas id="bfCv" height="470"></canvas><p class="cap" id="bfNote"></p></div></div>
+    <div class="stack">
+     <div class="pn"><div class="ph"><h2>Point targets</h2><span class="cap" style="margin:0">50 dB</span></div><div class="pb"><canvas id="bfPsf" height="210"></canvas><p class="cap" id="psfNote"></p></div></div>
+     <div class="pn"><div class="ph"><h2>Beam pattern at focus</h2><span class="cap" style="margin:0">dB vs angle</span></div><div class="pb"><canvas id="c_bfp" height="190"></canvas>
+      <div class="lg"><span><i style="background:var(--amber)"></i>Transmit</span><span><i style="background:var(--green)"></i>Receive</span><span><i style="background:var(--cyan)"></i>Two-way</span></div></div></div>
+    </div>
+   </div>
+   <p class="note" id="bfLim" style="margin:0"></p>
+  </div>
+ </div>
+</section>
+
+<!-- DEVICES -->
+<section class="view" id="v-devices">
+ <div class="vh"><div><h1>Reference devices</h1><p>Published wearable and clinical platforms, with what each can actually do. Load one into the scan to see it on the same head.</p></div>
+  <div class="caps" style="margin:0"><span class="y">reported</span><span class="p">partial</span><span class="t">target</span><span>no / unknown</span></div></div>
+ <div class="g3" id="devGrid"></div>
+</section>
+
+<!-- SAFETY -->
+<section class="view" id="v-safety">
+ <div class="vh"><div><h1>Safety &amp; power</h1><p>Acoustic output, probe temperature and battery life for the current scan settings, against regulatory limits.</p></div></div>
+ <div class="wrk">
+  <aside class="rail">
+   <div class="grp" id="ctlSafe"><h2>Operating point</h2></div>
+   <div class="grp"><h2>ALARA</h2><p class="devnote" style="margin:0 0 12px">Lowest output that still reaches the target signal quality.</p><div id="ctlAlara"></div><div id="alaraRo"></div></div>
+  </aside>
+  <div class="stack">
+   <div class="g2e">
+    <div class="pn"><div class="ph"><h2>Acoustic output</h2><span class="cap" style="margin:0">derated, at the gate</span></div><div id="gauges"></div></div>
+    <div class="pn"><div class="ph"><h2>Power &amp; battery</h2></div><div class="pb"><div class="kv" id="pwrRo"></div><div class="stk" id="pwrStk" style="margin-top:16px"></div><div class="pl" id="pwrL"></div></div></div>
+   </div>
+   <div class="pn"><div class="ph"><h2>Limits used</h2><span class="cap" style="margin:0">as commonly cited; check current editions before testing</span></div><div class="pb" style="overflow-x:auto"><table class="lim" id="limTbl"></table></div></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="References">
+ <div class="row" style="justify-content:space-between"><h1>References</h1><button class="btn" id="refX">Close</button></div>
+ <p class="cap" style="font-size:13.5px">Every number on this site comes from one of these sources, an equation, or a stated assumption. Hover the small square next to a value to see which.</p>
+ <div class="evl" id="evl"></div>
+ <ol id="refs"></ol>
+</aside>
+<script>
+{
+const E0=8.854e-12;
+const C0=1540, $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CL={1:'Datasheet',2:'Measured',3:'Physiology',4:'Calculated',5:'Estimate',6:'Target',7:'Undisclosed'};
+const CLD={1:'Manufacturer-verified specification',2:'Published experimental measurement',3:'Literature-derived physiological range',4:'Physically calculated value',5:'Engineering estimate or stated assumption',6:'Proposed design target',7:'Unknown or undisclosed'};
+const k=(c,s)=>`<i class="ev e${c}" title="${esc(CL[c]+': '+CLD[c]+(s?' · '+s:''))}"></i>`;
+
+const SRC=[
+ {id:'tiny',t:'Vostrikov et al., "TinyProbe: A Wearable 32-Channel Multimodal Wireless Ultrasound Probe", IEEE TUFFC vol. 72 no. 1, Jan 2025',u:''},
+ {id:'wpro',t:'WULPUS PRO preprint, arXiv 2607.12137 (v2, Oct 2026)',u:'https://arxiv.org/abs/2607.12137'},
+ {id:'mit13',t:'MIT thesis: electronically steered wearable transcranial Doppler (2013)',u:'https://dspace.mit.edu/handle/1721.1/79234'},
+ {id:'mit17',t:'MIT PhD thesis: wearable TCD with 2D phased array (2017)',u:'https://dspace.mit.edu/handle/1721.1/108848'},
+ {id:'ucsd',t:'Zhou et al., conformal transcranial ultrasound patch, Nature 2024 (via UC San Diego Today)',u:'https://today.ucsd.edu/story/wearable-ultrasound-patch-enables-continuous-non-invasive-monitoring-of-cerebral-blood-flow'},
+ {id:'pw',t:'Physics World on the UCSD transcranial patch',u:'https://physicsworld.com/a/ultrasound-patch-continuously-tracks-blood-flow-in-the-brain/'},
+ {id:'tx7332',t:'TI TX7332 product page and datasheet SBOS975',u:'https://www.ti.com/product/TX7332'},
+ {id:'afe',t:'TI AFE5832LP product page and datasheet SBAS959',u:'https://www.ti.com/product/AFE5832LP'},
+ {id:'lt1945',t:'ADI LT1945 product page',u:'https://www.analog.com/en/products/lt1945.html'},
+ {id:'lt8365',t:'ADI LT8365 product page',u:'https://www.analog.com/lt8365'},
+ {id:'bfly',t:'Butterfly Network press release on Aleph Neuro (June 2026); chip description via Inside BCI',u:'https://ir.butterflynetwork.com/News/press-releases/news-details/2026/Butterfly-Networks-Embedded-Partner-Aleph-Neuro-Unveils-Stunning-Brain-Images/default.aspx'},
+ {id:'fda',t:'FDA guidance, Marketing Clearance of Diagnostic Ultrasound Systems and Transducers (Track 3 limits: Ispta.3 ≤ 720 mW/cm², MI ≤ 1.9)',u:'https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-clearance-diagnostic-ultrasound-systems-and-transducers'},
+ {id:'iec',t:'IEC 60601-2-37 (ultrasonic medical diagnostic equipment), IEC 62359 (TI and MI definitions)',u:''},
+ {id:'tis',t:'Tissue acoustic properties: Duck, Physical Properties of Tissue (1990); IT\'IS Foundation tissue database',u:'https://itis.swiss/virtual-population/tissue-properties/database/'},
+ {id:'tcd',t:'Typical adult TCD depths and velocities (MCA, ACA, PCA, terminal ICA) as tabulated in standard TCD references; MCA values from the MIT 2013 thesis',u:''},
+ {id:'kino',t:'Kino, Acoustic Waves: Devices, Imaging and Analog Signal Processing (1987): Mason model of a thickness-mode transducer',u:''},
+ {id:'desil',t:'Desilets, Fraser and Kino, "The design of efficient broad-band piezoelectric transducers", IEEE Trans. Sonics Ultrason. (1978): matching-layer impedance',u:''},
+ {id:'szabo',t:'Szabo, Diagnostic Ultrasound Imaging: Inside Out: beam width, depth of field, array and BVD formulas',u:''},
+ {id:'matl',t:'Piezoelectric material constants (PZT-5H, PMN-PT, PVDF, 1-3 composite): typical supplier datasheet values; PMUT/CMUT coupling and Q are typical literature ranges (assumed)',u:''},
+ {id:'mont',t:'Montaldo et al., "Coherent plane-wave compounding for very high frame rate ultrasonography", IEEE TUFFC (2009)',u:''},
+ {id:'holl',t:'Hollman, Rigby and O\'Donnell, "Coherence factor of speckle from a multi-row probe", IEEE Ultrasonics Symposium (1999)',u:''},
+ {id:'jens',t:'Jensen et al., "Synthetic aperture ultrasound imaging", Ultrasonics (2006)',u:''},
+ {id:'stds',t:'IEC 60601-1, IEC 60601-1-2, IEC 60601-1-11, IEC 60601-2-37, IEC 62359, IEC 62127-1, ISO 14971, ISO 10993-1, IEC 62133-2, IEC 62304, IEC 62366-1 (limits quoted as commonly cited; verify against current editions)',u:'https://www.iso.org/standard/72704.html'},
+ {id:'alara',t:'AIUM statement on the ALARA principle; BMUS safety guidelines for diagnostic ultrasound',u:''},
+ {id:'asm',t:'Engineering assumption made for this simulator (editable)',u:''}
+];
+const sidx=id=>SRC.findIndex(s=>s.id===id)+1;
+
+const TIS={
+ gel:{n:'Coupling hydrogel',rho:1020,c:1520,a:0.1,bs:-95,col:'#22343f',cls:5},
+ skin:{n:'Skin',rho:1109,c:1624,a:1.2,bs:-48,col:'#b98272',cls:3},
+ fat:{n:'Subcutaneous tissue',rho:911,c:1440,a:0.6,bs:-62,col:'#c9b36c',cls:3},
+ fascia:{n:'Temporalis fascia',rho:1120,c:1600,a:1.2,bs:-48,col:'#d9d2c0',cls:5},
+ muscle:{n:'Temporalis muscle',rho:1090,c:1588,a:1.1,bs:-56,col:'#97423d',cls:3},
+ bone:{n:'Temporal bone',rho:1908,c:2800,a:7.3,bs:-35,col:'#ece5d6',cls:5},
+ dura:{n:'Dura mater',rho:1100,c:1560,a:1.0,bs:-50,col:'#8ea7bf',cls:5},
+ csf:{n:'Cerebrospinal fluid',rho:1007,c:1504,a:0.02,bs:-100,col:'#173f63',cls:3},
+ brain:{n:'Brain',rho:1046,c:1546,a:0.6,bs:-62,col:'#b9a8bd',cls:3},
+ blood:{n:'Blood',rho:1050,c:1578,a:0.2,bs:-72,col:'#c1122c',cls:5}
+};
+const ORDER=['gel','skin','fat','fascia','muscle','bone','dura','csf'];
+const HR0=78; // head half-width to midline, mm (assumption)
+
+const VES={
+ sta:{n:'Superficial temporal artery',s:'STA',cross:true,p:[3.7,4],d:2.0,psv:45,edv:12,clsV:5,f:10,depthTxt:'2–5 mm'},
+ mca:{n:'Middle cerebral artery (M1)',s:'MCA',a:[64,1.5],b:[36,5],d:2.8,psv:94,edv:46,clsV:3,f:2,depthTxt:'30–60 mm'},
+ aca:{n:'Anterior cerebral artery (A1)',s:'ACA',a:[64,1.5],b:[73,20],d:2.2,psv:75,edv:34,clsV:3,f:2,depthTxt:'60–75 mm'},
+ pca:{n:'Posterior cerebral artery (P1–P2)',s:'PCA',a:[71,-11],b:[57,-22],d:2.0,psv:58,edv:27,clsV:3,f:2,depthTxt:'60–70 mm'},
+ tica:{n:'Terminal internal carotid',s:'TICA',a:[63,-6],b:[64,1.5],d:3.5,psv:58,edv:27,clsV:3,f:2,depthTxt:'55–65 mm'}
+};
+const STV={p:[3.6,7.4],d:2.2};
+
+const PROF={
+ p1:{n:'Superficial vascular wearable',tgt:'sta',set:{f:10,ncyc:3,el:64,pitch:0.2,elev:3,vpp:20,prf:4000,rx:2,adc:12,fs:40,en:3,gain:30,nfft:256,radio:'ble',duty:0.25,steer:0,tilt:0,oop:60,gate:3.7,sv:2,fd:0,sector:0,yp:4},
+  rows:[['Frequency','7.5 MHz','10 MHz','15 MHz','COTS linear arrays'],['Elements','16','64 linear','128 linear','64+ needs custom flex array'],['Modes','M-mode wall tracking','M-mode + PW Doppler','+ B-mode for placement','COTS'],['Wall displacement resolution','10 µm','5 µm','2 µm','Research (phase tracking)'],['Power (average)','<100 mW','<50 mW','<20 mW','Custom ASIC for stretch'],['Battery life','12 h','24 h','72 h','COTS at nominal'],['Head module','30×20×8 mm','25×15×5 mm','Patch <2 mm','Custom flex transducer']]},
+ p2:{n:'Transcranial Doppler wearable',tgt:'mca',set:{f:2,ncyc:8,el:32,pitch:0.385,elev:10,vpp:60,prf:10000,rx:32,adc:12,fs:20,en:3,gain:40,nfft:128,radio:'ble',duty:1,steer:0,tilt:0,oop:0,gate:50,sv:8,fd:0,sector:60,yp:0},
+  rows:[['Frequency','2 MHz','2 MHz','1.6–2.2 MHz adaptive','Custom array'],['Elements','1 (single-element TCD)','32 phased, λ/2','64–256 2D or row-column','32: custom array; 2D: research'],['TX voltage','30 Vpp','60 Vpp','100 Vpp','COTS (TX7332 + LT8365)'],['PRF','5 kHz','10 kHz','12.5 kHz','COTS'],['Doppler SNR','10 dB','20 dB','30 dB','Depends on window'],['Velocity bias / SD','±5 / 8 cm/s','±3 / 5 cm/s','±1.5 / 4 cm/s','Validation needed'],['Power (peak)','2 W','1.5 W','0.5 W','Custom ASIC for stretch'],['Wear time','1 h','4 h','8 h+','COTS at nominal']]},
+ p3:{n:'Advanced multi-element research wearable',tgt:'mca',set:{f:2,ncyc:6,el:64,pitch:0.385,elev:12,vpp:80,prf:10000,rx:64,adc:12,fs:20,en:2,gain:40,nfft:256,radio:'wifi',duty:1,steer:0,tilt:0,oop:0,gate:50,sv:6,fd:1,sector:70,yp:0},
+  rows:[['Array','32 phased','64 phased or 16+16 row-column','16×16 matrix','Custom array; matrix needs ASIC'],['RX channels','32','64','256','>64 needs custom AFE/ASIC'],['Beam steering','±30° in plane','±30° + elevation','3D volumetric','Research'],['Vessel localisation','Manual sweep','Power-Doppler auto-aim','Continuous tracking','Research (algorithms)'],['Modes','B + PW','Duplex + color','Triplex + volumetric power Doppler','FPGA → ASIC'],['Data link','Wi-Fi raw','On-board beamforming, Wi-Fi','On-board processing, BLE','Custom FPGA logic'],['Power (peak)','3 W','2 W','1 W','ASIC for stretch']]}
+};
+
+const U=(t)=>({v:t||'Undisclosed',c:7});
+const PLAT=[
+ {id:'tiny',n:'TinyProbe',src:'tiny',load:{f:2.25,ncyc:2,el:32,pitch:0.6,elev:10,vpp:64,prf:1400,rx:32,adc:10,fs:10,en:4,radio:'wifi',sector:30},need:['sens','il','cel'],p:{
+  tech:{v:'Piezoelectric linear arrays (Vermon LA-2.25-32, LA-5-32)',c:2},f:{v:'2.25 MHz / 5 MHz',c:2},bw:{v:'89% relative',c:2},el:{v:'32',c:2},ap:{v:'19.2 mm',c:4},dim:{v:'Housing 23×13×10 mm',c:2},pitch:{v:'0.6 mm',c:2},zac:U(),zel:U(),cap:U(),sens:U(),beam:{v:'Plane waves, ±15° steering',c:2},focus:{v:'TX delays in TX7332 (on-chip beamformer)',c:1},
+  vtx:{v:'~±32 V used (LT1945 supply caps at ±34 V; TX7332 rated ±100 V)',c:2},wave:{v:'Three-level pulses',c:1},ncyc:U(),prf:{v:'33 Hz imaging; 200–1,400 Hz Doppler',c:2},txc:{v:'32',c:1},txbf:{v:'Plane-wave steering',c:2},duty:U(),aco:U(),
+  rxc:{v:'32 (2 active in Doppler mode)',c:2},afe:{v:'TI AFE5832LP (LNA + VCA + ADC)',c:1},lna:{v:'Programmable (AFE5832LP)',c:1},noise:{v:'3–4 nV/√Hz',c:1},vga:{v:'VCA in AFE5832LP',c:1},tgc:{v:'Supported by AFE',c:1},adc:{v:'10/12-bit; 10 or 30 MHz used',c:2},fs:{v:'Up to 40–50 Msps (chip)',c:1},dr:U(),dfilt:U(),bf:{v:'Offline on PC (PyBF)',c:2},
+  modes:{v:'A, B (plane-wave compounding), M (diameter), PW Doppler on phantom',c:2},depth:{v:'Resolution measured to ~9 cm',c:2},fr:{v:'~2 fps with 15-angle compounding (33 Hz shot rate)',c:2},thr:{v:'21.6 Mb/s Wi-Fi (UDP)',c:2},iface:{v:'Wi-Fi (CYW4343W)',c:1},obp:{v:'Buffering only; raw data streamed',c:2},pwr:{v:'<1 W imaging; 760–1,240 mW Doppler',c:2},batt:{v:'500 mAh: ~2 h imaging, ~1.5 h Doppler; ~9 h duty-cycled',c:2},size:{v:'57×35×20 mm',c:2},wt:{v:'35 g without battery',c:2},therm:U(),cont:{v:'~1.5–2 h continuous',c:2}}},
+ {id:'wpro',n:'WULPUS PRO',src:'wpro',load:{f:2.25,ncyc:4,el:16,pitch:0.6,elev:10,vpp:30,prf:300,rx:1,adc:12,fs:8,en:5,radio:'ble',sector:0},need:['sens','il','cel','en'],p:{
+  tech:{v:'Vermon 2.25 MHz linear array; 16-ch flexible polyCMUT',c:2},f:{v:'2.25 MHz; polyCMUT ~1.5 MHz',c:2},bw:{v:'RX chain −3 dB at 1.4 MHz; SNR >30 dB to ~3 MHz',c:2},el:{v:'16 used',c:2},ap:U(),dim:{v:'Module 39×21×6 mm',c:2},pitch:U(),zac:U(),zel:U(),cap:U(),sens:U(),beam:U(),focus:{v:'None (single-element firing, synthetic aperture)',c:2},
+  vtx:{v:'30 V unipolar',c:2},wave:{v:'Unipolar pulse train (IXDD604)',c:2},ncyc:{v:'0–127 pulses',c:2},prf:{v:'50 Hz (BLE), 300 Hz (Wi-Fi)',c:2},txc:{v:'16, time-multiplexed',c:2},txbf:{v:'No',c:2},duty:U(),aco:U(),
+  rxc:{v:'1 at a time (HV2707 mux)',c:2},afe:{v:'OPA836 preamp + AD8338 VGA, optional LTC5507 envelope',c:2},lna:{v:'6 dB preamp',c:2},noise:U(),vga:{v:'AD8338, up to ~60–74 dB',c:2},tgc:{v:'Analog TGC',c:2},adc:{v:'12-bit sigma-delta in MSP430FR5043',c:2},fs:{v:'8 Msps',c:2},dr:U(),dfilt:{v:'Decimation filter in ADC',c:2},bf:{v:'Synthetic aperture, off-board',c:2},
+  modes:{v:'A-mode, M-mode (claimed), B-mode; no Doppler',c:2},depth:U(),fr:{v:'~18 fps (16-element synthetic aperture)',c:2},thr:{v:'BLE or Wi-Fi',c:2},iface:{v:'BLE / Wi-Fi',c:2},obp:{v:'Minimal (MCU)',c:2},pwr:{v:'47 mW (BLE); 372 mW B-mode over Wi-Fi',c:2},batt:{v:'300 mAh: ~24 h BLE, ~3 h Wi-Fi (projected)',c:5},size:{v:'39×21×6 mm',c:2},wt:{v:'5 g (core module)',c:2},therm:U(),cont:{v:'~24 h (projected)',c:5}}},
+ {id:'tcd',n:'Conventional 2 MHz TCD probe',src:'tcd',load:{f:2,ncyc:10,el:1,pitch:14,elev:14,vpp:60,prf:8000,rx:1,adc:16,fs:20,en:1.5,radio:'wired',sector:0},need:['sens','il','cel','vpp','en'],p:{
+  tech:{v:'Single-element piezoceramic disc',c:3},f:{v:'2 MHz',c:3},bw:U(),el:{v:'1',c:3},ap:U('Varies by maker'),dim:U(),pitch:{v:'n/a',c:4},zac:U(),zel:U(),cap:U(),sens:U(),beam:{v:'Fixed focus',c:3},focus:{v:'Fixed lens/geometry',c:3},
+  vtx:U(),wave:{v:'Pulsed burst',c:3},ncyc:U(),prf:{v:'Set by depth, several kHz',c:3},txc:{v:'1',c:3},txbf:{v:'No',c:3},duty:U(),aco:{v:'Within FDA Track 3 limits (cleared devices)',c:3},
+  rxc:{v:'1',c:3},afe:U(),lna:U(),noise:U(),vga:U(),tgc:U(),adc:U(),fs:U(),dr:U(),dfilt:{v:'Wall filter, FFT spectrum',c:3},bf:{v:'None',c:3},
+  modes:{v:'PW spectral Doppler; some add power M-mode',c:3},depth:{v:'Gate typically 30–100 mm',c:3},fr:{v:'n/a',c:4},thr:U(),iface:{v:'Wired to console',c:3},obp:{v:'Full, in console',c:3},pwr:U(),batt:{v:'Mains console',c:3},size:U(),wt:U(),therm:U(),cont:{v:'Hours with headframe (monitoring systems)',c:3}}},
+ {id:'bfly',n:'Handheld ultrasound-on-chip',src:'bfly',load:{f:3,ncyc:2,el:128,pitch:0.25,elev:10,vpp:20,prf:4000,rx:128,adc:12,fs:20,en:2,radio:'wired',sector:70},need:['sens','il','cel','vpp','en','pitch'],p:{
+  tech:{v:'CMUT on CMOS (Ultrasound-on-Chip)',c:1},f:{v:'1–12 MHz range (chip)',c:1},bw:U(),el:{v:'9,000+ (chip)',c:1},ap:U(),dim:U(),pitch:U(),zac:U(),zel:U(),cap:U(),sens:U(),beam:U(),focus:{v:'Electronic',c:1},
+  vtx:U(),wave:U(),ncyc:U(),prf:U(),txc:U(),txbf:U(),duty:U(),aco:U(),rxc:U(),afe:{v:'Integrated on CMOS',c:1},lna:U(),noise:U(),vga:U(),tgc:U(),adc:U(),fs:U(),dr:U(),dfilt:U(),bf:U(),
+  modes:U('Product-dependent'),depth:U(),fr:U(),thr:U(),iface:U(),obp:U(),pwr:U(),batt:U(),size:U(),wt:U(),therm:U(),cont:U()}},
+ {id:'ucsd',n:'Flexible transcranial patch (UCSD)',src:'ucsd',load:{f:2,ncyc:3,el:16,pitch:0.75,elev:12,vpp:60,prf:5000,rx:256,adc:14,fs:20,en:2,radio:'wired',sector:60},need:['sens','il','cel','vpp','en'],p:{
+  tech:{v:'Stretchable 2D piezoelectric array, silicone-encapsulated',c:2},f:{v:'2 MHz',c:2},bw:U(),el:{v:'16×16 = 256',c:2},ap:{v:'~12×12 mm',c:4},dim:{v:'Patch 20×28×1.3 mm',c:2},pitch:{v:'750 µm',c:2},zac:U(),zel:U(),cap:U(),sens:U(),beam:{v:'Diverging waves, ~60×60 mm FOV at 50 mm',c:2},focus:{v:'Electronic, 3D',c:2},
+  vtx:U(),wave:U(),ncyc:U(),prf:{v:'3,000 volumes/s (5 diverging waves)',c:2},txc:{v:'256 (commercial scanner)',c:2},txbf:{v:'Yes',c:2},duty:U(),aco:U(),rxc:{v:'256 (commercial scanner)',c:2},afe:{v:'Commercial scanner',c:2},lna:U(),noise:U(),vga:U(),tgc:U(),adc:U(),fs:U(),dr:U(),dfilt:U(),bf:{v:'Scanner, off-patch',c:2},
+  modes:{v:'Volumetric power Doppler, then spectral Doppler',c:2},depth:{v:'Arteries via temporal, orbital, submandibular, suboccipital windows',c:2},fr:{v:'3,000 volumes/s',c:2},thr:{v:'Cabled',c:2},iface:{v:'Shielded cable to scanner',c:2},obp:{v:'None on patch',c:2},pwr:U('Scanner-powered'),batt:{v:'n/a (tethered)',c:2},size:{v:'20×28×1.3 mm',c:2},wt:{v:'<1 g',c:2},therm:U(),cont:{v:'4 h in one subject',c:2}}},
+ {id:'prop',n:'Proposed temple wearable',src:'asm',load:null,p:{
+  tech:{v:'2 MHz phased array, λ/2 pitch',c:6},f:{v:'2 MHz brain; 5–10 MHz superficial head',c:6},bw:{v:'≥60%',c:6},el:{v:'32',c:6},ap:{v:'12.3 mm',c:4},dim:{v:'Head ≤25×25×5 mm',c:6},pitch:{v:'0.385 mm',c:4},zac:U('To be designed'),zel:U('To be designed'),cap:{v:'~80 pF/element',c:4},sens:U('To be measured'),beam:{v:'Steered ±30°',c:6},focus:{v:'Electronic TX/RX',c:6},
+  vtx:{v:'60–100 Vpp',c:6},wave:{v:'Three-level burst',c:6},ncyc:{v:'5–10 (Doppler)',c:6},prf:{v:'≥10 kHz',c:6},txc:{v:'32',c:6},txbf:{v:'Yes (TX7332)',c:1},duty:U('To be set by TIC'),aco:{v:'TIC <1, MI <1.9, Ispta.3 <720 mW/cm²',c:6},
+  rxc:{v:'32',c:6},afe:{v:'AFE5832LP',c:1},lna:{v:'Programmable',c:1},noise:{v:'3 nV/√Hz (low-noise mode)',c:1},vga:{v:'VCA',c:1},tgc:{v:'Digital TGC',c:6},adc:{v:'12-bit',c:1},fs:{v:'10–20 Msps',c:6},dr:{v:'≥70 dB',c:6},dfilt:{v:'Wall filter + 128–512-pt FFT on board',c:6},bf:{v:'On FPGA',c:6},
+  modes:{v:'A, B, M, PW, power/color (target)',c:6},depth:{v:'30–80 mm',c:6},fr:{v:'≥20 fps B-mode',c:6},thr:{v:'BLE results; Wi-Fi debug',c:6},iface:{v:'BLE (nRF5340)',c:6},obp:{v:'Beamforming, Doppler, indices',c:6},pwr:{v:'≤1.5 W peak, 0.3–0.5 W avg',c:6},batt:{v:'1,000–1,500 mAh, 4–8 h',c:6},size:{v:'Pod ≤60×40×15 mm',c:6},wt:{v:'≤60 g with battery',c:6},therm:{v:'Probe face ≤41 °C',c:6},cont:{v:'≥4 h',c:6}}}
+];
+const PROWS=[['Transducer',null],['tech','Technology'],['f','Centre frequency'],['bw','Bandwidth'],['el','Elements'],['ap','Active aperture'],['dim','Element/array dimensions'],['pitch','Pitch'],['zac','Acoustic impedance'],['zel','Electrical impedance'],['cap','Capacitance'],['sens','Sensitivity'],['beam','Beam profile'],['focus','Focusing'],
+ ['Transmit',null],['vtx','Excitation voltage'],['wave','Waveform'],['ncyc','Cycles'],['prf','PRF'],['txc','TX channels'],['txbf','TX beamforming'],['duty','Max duty cycle'],['aco','Acoustic output'],
+ ['Receive',null],['rxc','RX channels'],['afe','Front-end architecture'],['lna','LNA gain'],['noise','Input-referred noise'],['vga','VGA'],['tgc','TGC'],['adc','ADC resolution'],['fs','ADC sampling'],['dr','Dynamic range'],['dfilt','Digital filtering'],['bf','Beamforming'],
+ ['System',null],['modes','Modes'],['depth','Imaging depth'],['fr','Frame rate'],['thr','Data throughput'],['iface','Interface'],['obp','Onboard processing'],['pwr','Power'],['batt','Battery'],['size','Dimensions'],['wt','Weight'],['therm','Thermal'],['cont','Continuous operation']];
+
+const DEF={prof:'p2',tgt:'mca',side:'L',win:'avg',th:{gel:1,skin:1.5,fat:2.5,fascia:1,muscle:7,bone:3,dura:0.5,csf:2},boneMul:1,aberr:0.2,
+ ves:JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(VES).map(([k,v])=>[k,{d:v.d,psv:v.psv,edv:v.edv,dx:0}])))),hr:70,
+ ...PROF.p2.set,yp:0,hide:{},
+ ass:{sens:5,il:-30,cel:80,clut:40,rth:12,eta:0.3,heff:0.8,fpga:80,mcu:15,ble:12,wifi:314,mah:1200,skin0:33,sigt:0.2,txst:16.4,afemw:24.4},
+ tl:{mat:'pzt',t:1.14,ff:2,tf:2,N:32,w:0.335,kerf:0.05,h:10,rc:60,qm:65,ql:4,zb:7,bk:'tung',nm:1,zm:4.3,dmf:1,cm:2500,ncyc:1,rs:10,rin:200,ccab:50,zf:50},
+ bf:{N:32,pitch:0.385,f:2,steer:0,zf:50,ncyc:2,apod:'rect',phErr:0,ampErr:0,sigt:0.3,corrLen:3,aberr:false,corr:false,method:'dyn',nang:7,span:16,disp:'snap'},alaraSnr:15,ticTarget:1};
+let S=JSON.parse(JSON.stringify(DEF));const hist=[];let fresh=true;
+const save=()=>{try{localStorage.setItem('tuw-state',JSON.stringify(S))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('tuw-state'));if(s&&s.th&&s.ass)fresh=false,S=Object.assign(JSON.parse(JSON.stringify(DEF)),s,{ass:Object.assign({},DEF.ass,s.ass)})}catch(e){}
+
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gaussFn=r=>()=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const db=x=>20*Math.log10(Math.max(x,1e-30)),idb=x=>10**(x/20),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=(x,d=1)=>!isFinite(x)?'—':Math.abs(x)>=1e4?x.toExponential(2):x.toFixed(d);
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],vr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,vi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+
+const lam=(c,f)=>c/(f*1e6)*1e3; // mm
+const Zof=t=>t.rho*t.c/1e6;
+const alpha=(key,f)=>TIS[key].a*(key==='bone'?S.boneMul:1)*f; // dB/cm
+function layers(){const L=[];let d=0;for(const key of ORDER){const t=S.th[key];L.push({key,t,d0:d,d1:d+t});d+=t}L.push({key:'brain',t:160-d,d0:d,d1:160});return L}
+function trace(angDeg,f){const L=layers();let s0=Math.sin(angDeg*Math.PI/180)/TIS.gel.c,u=0,v=0,t=0,loss=0,il=0,segs=[],prev=null,tir=false;
+ for(const l of L){const tt=TIS[l.key];const sn=s0*tt.c;if(sn>=1){tir=true;break}const th=Math.asin(sn),cs=Math.cos(th);
+  let R=0,T=1;if(prev){const z1=Zof(TIS[prev.key])/prev.cs,z2=Zof(tt)/cs;R=((z2-z1)/(z2+z1))**2;T=1-R}
+  const L1=l.t/cs,a=alpha(l.key,f);const seg={key:l.key,u0:u,v0:v,u1:u+l.t,v1:v+l.t*Math.tan(th),th:th*180/Math.PI,cs,len:L1,t0:t,t1:t+L1/tt.c*1e3,lossIn:loss+il,R,T,a,d0:l.d0,d1:l.d1};
+  il+=-10*Math.log10(Math.max(T,1e-9));loss+=a*L1/10;seg.lossOut=loss+il;seg.atten=a*L1/10;seg.ilIn=il;u=seg.u1;v=seg.v1;t=seg.t1;segs.push(seg);prev={key:l.key,cs}}
+ return{segs,tir}}
+function atInd(tr,dInd){const tOne=dInd/C0*1e3; // µs*... (mm / (m/s) = ms) -> use ms*1e3 = µs
+ for(const s of tr.segs){if(tOne<=s.t1||s===tr.segs[tr.segs.length-1]){const fr=clamp((tOne-s.t0)/(s.t1-s.t0),0,1);const along=fr*s.len;return{u:s.u0+along*s.cs,v:s.v0+along*Math.sin(s.th*Math.PI/180),loss:s.lossIn+s.a*along/10,seg:s,path:along}}}
+ return null}
+const indOfTime=tus=>tus*1e-3*C0; // µs -> mm (one-way time)
+function frame(){const yp=S.yp,nAng=Math.atan2(-yp,HR0-0);const ca=Math.cos(nAng),sa=Math.sin(nAng);const px=HR0-Math.sqrt(HR0*HR0-yp*yp);return{P:[px,yp],n:[ca,sa],t:[-sa,ca]}}
+const toG=(F,u,v)=>[F.P[0]+u*F.n[0]+v*F.t[0],F.P[1]+u*F.n[1]+v*F.t[1]];
+function vesselGeom(key){const V=VES[key],o=S.ves[key];if(V.cross)return{cross:true,p:[V.p[0],V.p[1]],d:o.d};const a=V.a,b=V.b;return{a,b,d:o.d}}
+function beamW(f,z){const l=lam(1540,f),D=Math.max(S.el*S.pitch,0.5);const zf=Math.max(S.gate,5);const w0=l*zf/D;const zR=Math.PI*w0*w0/(4*l)/0.69;return Math.max(w0*Math.sqrt(1+((z-zf)/Math.max(zR,1))**2),l)}
+function hit(key,tr,F,f){const G=vesselGeom(key);const last=tr.segs[tr.segs.length-1];
+ const pts=tr.segs.map(s=>[toG(F,s.u0,s.v0),toG(F,s.u1,s.v1),s]);
+ let best=null;
+ for(const [A,B,s] of pts){const dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1e-9;
+  if(G.cross){const tq=clamp(((G.p[0]-A[0])*dx+(G.p[1]-A[1])*dy)/L2,0,1);const q=[A[0]+tq*dx,A[1]+tq*dy];const dist=Math.hypot(q[0]-G.p[0],q[1]-G.p[1]);if(!best||dist<best.dist)best={dist,s,tq,q}}
+  else{for(let i=0;i<=40;i++){const p=[G.a[0]+(G.b[0]-G.a[0])*i/40,G.a[1]+(G.b[1]-G.a[1])*i/40];const tq=clamp(((p[0]-A[0])*dx+(p[1]-A[1])*dy)/L2,0,1);const q=[A[0]+tq*dx,A[1]+tq*dy];const dist=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||dist<best.dist)best={dist,s,tq,q}}}}
+ if(!best)return null;const s=best.s;const tus=s.t0+best.tq*(s.t1-s.t0);const ind=indOfTime(tus);const zt=s.u0+best.tq*(s.u1-s.u0);
+ const w=beamW(f,zt);const inBeam=best.dist<w/2+G.d/2;const gateOv=clamp((S.sv/2+G.d/2-Math.abs(ind-S.gate))/Math.max(Math.min(S.sv,G.d),0.5),0,1);
+ const fill=inBeam?clamp(G.d/w,0,1)*clamp(1-best.dist/(w/2+G.d/2),0,1)**0.5:0;
+ // doppler angle
+ const bd=[Math.cos((s.th)*Math.PI/180),Math.sin(s.th*Math.PI/180)];const bG=[bd[0]*F.n[0]+bd[1]*F.t[0],bd[0]*F.n[1]+bd[1]*F.t[1]];
+ let cosT;if(G.cross){cosT=Math.sin((S.oop)*Math.PI/180)}else{const fv=[G.b[0]-G.a[0],G.b[1]-G.a[1]],fl=Math.hypot(...fv);cosT=-(fv[0]*bG[0]+fv[1]*bG[1])/fl*Math.cos(S.oop*Math.PI/180)}
+ return{ind,dist:best.dist,w,inBeam,gateOv,fill:fill*gateOv,cosT,theta:Math.acos(clamp(Math.abs(cosT),0,1))*180/Math.PI,seg:s,zt,tus}}
+function budget(key,f,opt){opt=opt||{};const F=frame();const tr=trace(S.tilt+S.steer,f);const A=S.ass;
+ const h=hit(key,tr,F,f);const vpk=S.vpp/2;
+ const ind=h?h.ind:S.gate;const pos=atInd(tr,ind);const loss1=pos?pos.loss:99;
+ const crossBone=pos&&tr.segs.findIndex(s=>s.key==='bone')>=0&&pos.seg.d0>=S.th.gel+S.th.skin+S.th.fat+S.th.fascia+S.th.muscle;
+ const dInvC=1/TIS.muscle.c-1/TIS.bone.c;const sph=2*Math.PI*f*1e6*(A.sigt*1e-3)*dInvC;const aber1=crossBone?4.343*sph*sph:0;
+ const bsB=TIS.blood.bs+40*Math.log10(f/2);const fill=h?Math.max(h.fill,1e-6):1e-6;
+ const sigDb=A.il-2*loss1-2*aber1+bsB+10*Math.log10(fill);
+ const vecho=vpk*idb(sigDb);const B=f*1e6/S.ncyc;const vn=S.en*1e-9*Math.sqrt(B);
+ const snrRf=db(vecho/vn);const pg=10*Math.log10(S.nfft);const snrD=snrRf+pg;
+ const nyqV=C0*S.prf/(4*f*1e6)*100; // cm/s
+ const prfMax=C0/(2*Math.max(ind,1)*1e-3);
+ return{tr,F,h,ind,loss1,aber1,bsB,sigDb,vecho,vn,snrRf,snrD,pg,nyqV,prfMax,B,fill,tir:tr.tir}}
+
+const shapeRaw=ph=>Math.exp(-(((ph-0.11)/0.055)**2))+0.32*Math.exp(-(((ph-0.36)/0.07)**2))+0.22*(1-ph)*(ph<0.11?ph/0.11:1);
+const SHMAX=(()=>{let m=0;for(let i=0;i<1000;i++)m=Math.max(m,shapeRaw(i/1000));return m})();
+const SHMEAN=(()=>{let s=0;for(let i=0;i<1000;i++)s+=shapeRaw(i/1000)/SHMAX;return s/1000})();
+const vWave=(t,psv,edv,hr)=>{const ph=((t*hr/60)%1+1)%1;return edv+(psv-edv)*shapeRaw(ph)/SHMAX};
+
+let DOP=null;
+function simDoppler(){const key=S.tgt,f=S.f,b=budget(key,f);const V=S.ves[key];const prf=S.prf,dur=3.4;let N=Math.floor(prf*dur);
+ const r=rng(1234),g=gaussFn(rng(99));const K=44;const u=[],ph=[];for(let i=0;i<K;i++){u.push(Math.sqrt(r()));ph.push(r()*6.283)}
+ // uniform velocity distribution (parabolic profile): u = fraction of vmax drawn uniformly -> use r() not sqrt
+ for(let i=0;i<K;i++)u[i]=(i+r())/K;
+ const I=new Float32Array(N),Q=new Float32Array(N);const A=b.vecho/Math.sqrt(K),cosT=b.h?b.h.cosT:1,Ac=b.vecho*idb(S.ass.clut),sd=b.vn/Math.SQRT2;let pc=0;
+ const f0=f*1e6;const vTrue=new Float32Array(Math.ceil(dur*100));
+ for(let n=0;n<N;n++){const t=n/prf;const vm=vWave(t,V.psv,V.edv,S.hr)/100;let i0=0,q0=0;
+  for(let j=0;j<K;j++){ph[j]+=2*Math.PI*(2*f0*u[j]*vm*cosT/C0)/prf;i0+=A*Math.cos(ph[j]);q0+=A*Math.sin(ph[j])}
+  const vw=0.006*Math.sin(2*Math.PI*S.hr/60*t)+0.002*Math.sin(2*Math.PI*0.25*t);pc+=2*Math.PI*(2*f0*vw/C0)/prf;
+  I[n]=i0+Ac*Math.cos(pc)+sd*g();Q[n]=q0+Ac*Math.sin(pc)+sd*g();const ti=Math.floor(t*100);if(ti<vTrue.length)vTrue[ti]=vm*100}
+ // wall filter: 4th-order Butterworth high-pass (two biquads)
+ const fcv=S.wallv??6;const fc=Math.min(2*f0*(fcv/100)/C0,prf*0.45);const skip=Math.floor(0.2*prf);const IF=hp4(I,fc,prf).slice(skip),QF=hp4(Q,fc,prf).slice(skip);N-=skip;const t0s=skip/prf;
+ // STFT
+ const nf=S.nfft,hop=Math.max(1,Math.floor(nf/8)),cols=Math.floor((N-nf)/hop);const P=[];const w=new Float32Array(nf);for(let i=0;i<nf;i++)w[i]=0.5-0.5*Math.cos(2*Math.PI*i/(nf-1));
+ for(let c=0;c<cols;c++){const re=new Float64Array(nf),im=new Float64Array(nf);for(let i=0;i<nf;i++){re[i]=IF[c*hop+i]*w[i];im[i]=QF[c*hop+i]*w[i]}fft(re,im);const col=new Float32Array(nf);for(let i=0;i<nf;i++){const kk=(i+nf/2)%nf;col[i]=10*Math.log10(re[kk]*re[kk]+im[kk]*im[kk]+1e-30)}P.push(col)}
+ // noise floor & envelope: 3×3 smoothed linear power, threshold above mean noise, 2 consecutive bins
+ const lin=P.map(c=>Float64Array.from(c,v=>10**(v/10)));const Sm=lin.map((c,ci)=>{const o=new Float64Array(nf);for(let i=0;i<nf;i++){let s=0,n=0;for(let dc=-1;dc<=1;dc++){const cc=lin[ci+dc];if(!cc)continue;for(let di=-1;di<=1;di++){const v=cc[i+di];if(v!==undefined){s+=v;n++}}}o[i]=s/n}return o});
+ const all=[];for(const c of Sm)for(let i=0;i<nf;i+=2)all.push(c[i]);all.sort((a,b)=>a-b);const half=all.slice(0,Math.floor(all.length*0.5));const nmean=half.reduce((a,b)=>a+b,0)/half.length/0.6;const nfl=10*Math.log10(nmean);const peak=10*Math.log10(all[all.length-1]);
+ const thrL=nmean*10**(9/10);let pos=0,neg=0;for(const c of Sm)for(let i=0;i<nf;i++){if(c[i]<thrL)continue;if(i>nf/2+1)pos+=c[i];else if(i<nf/2-1)neg+=c[i]}const dir=pos>=neg?1:-1;
+ const env=Sm.map(c=>{if(dir>0){for(let i=nf-1;i>nf/2+1;i--)if(c[i]>thrL&&c[i-1]>thrL)return(i-nf/2)/nf*prf;return 0}else{for(let i=0;i<nf/2-1;i++)if(c[i]>thrL&&c[i+1]>thrL)return(i-nf/2)/nf*prf;return 0}});
+ const fToV=fd=>fd*C0/(2*f0)*100;const envV=env.map(x=>Math.abs(fToV(x)));
+ // beats: autocorrelation period
+ const dt=hop/prf;const m=envV.reduce((a,b)=>a+b,0)/envV.length;let bestL=0,bestC=-1;for(let L=Math.floor(0.33/dt);L<Math.min(envV.length/2,1.5/dt);L++){let s=0;for(let i=0;i+L<envV.length;i++)s+=(envV[i]-m)*(envV[i+L]-m);if(s>bestC){bestC=s;bestL=L}}
+ const per=bestL*dt||60/S.hr;const beats=[];for(let st=0;st+bestL<=envV.length&&bestL>0;st+=bestL){const seg=envV.slice(st,st+bestL);beats.push({psv:Math.max(...seg),edv:Math.min(...seg.slice(Math.floor(seg.length*0.55))),mfv:seg.reduce((a,b)=>a+b,0)/seg.length})}
+ const avg=k2=>beats.length?beats.reduce((a,b)=>a+b[k2],0)/beats.length:NaN;const psv=avg('psv'),edv=avg('edv'),mfv=avg('mfv');
+ // SNR measured: signal band vs noise floor
+ let sp=0,sn=0,ns=0,nn=0;P.forEach((c,ci)=>{const fe=env[ci];for(let i=0;i<nf;i++){const fq=(i-nf/2)/nf*prf;const p=10**(c[i]/10);if(fe!==0&&Math.sign(fq)===Math.sign(fe)&&Math.abs(fq)<=Math.abs(fe)&&Math.abs(fq)>fc){sp+=p;ns++}else if(Math.abs(fq)>Math.abs(fe)*1.2+prf*0.02){sn+=p;nn++}}});
+ const snrM=10*Math.log10((sp/Math.max(ns,1))/(sn/Math.max(nn,1)+1e-30)+1e-12);
+ const trueMaxFd=2*f0*(V.psv/100)*Math.abs(cosT)/C0;const alias=trueMaxFd>prf/2;
+ const corr=1;
+ const sqi=clamp((snrM-6)/24,0,1)*(alias?0.2:1)*(b.fill>0.01?1:0);
+ DOP={P,nf,prf,cols,hop,env,envV,dir,nfl,peak,psv:psv/corr,edv:edv/corr,mfv:mfv/corr,per,hr:60/per,snrM,alias,trueMaxFd,b,cosT,corr,I:IF,Q:QF,N,t0s,sqi,fc,vTrue,dur,fToV};return DOP}
+function hp4(x,fc,fs){let y=Float64Array.from(x);for(const qq of[0.5412,1.3066]){const w0=2*Math.PI*fc/fs,cw=Math.cos(w0),al=Math.sin(w0)/(2*qq);const b0=(1+cw)/2/(1+al),b1=-(1+cw)/(1+al),b2=b0,a1=-2*cw/(1+al),a2=(1-al)/(1+al);let x1=0,x2=0,y1=0,y2=0;const o=new Float64Array(y.length);for(let i=0;i<y.length;i++){const xi=y[i];const yi=b0*xi+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=xi;y2=y1;y1=yi;o[i]=yi}y=o}return y}
+
+function aLine(f,depthMax,opt){opt=opt||{};const fs=S.fs*1e6,f0=f*1e6;const tr=trace(S.tilt+S.steer,f);const tMax=2*depthMax/C0*1e-3*1e3;// µs? depth mm -> s: 2*d/c
+ const Tsec=2*depthMax*1e-3/C0;const N=Math.min(Math.floor(Tsec*fs),16384);const x=new Float64Array(N);const vpk=S.vpp/2;const r=rng(opt.seed||7),g=gaussFn(rng((opt.seed||7)+1));
+ const sig=S.ncyc/f0/2.355;const addP=(t0,amp,phase)=>{const i0=Math.floor((t0-3*sig*1.8)*fs),i1=Math.ceil((t0+3*sig*1.8)*fs);for(let i=Math.max(0,i0);i<Math.min(N,i1);i++){const tt=i/fs-t0;x[i]+=amp*Math.exp(-((tt/(sig*1.5))**2))*Math.sin(2*Math.PI*f0*tt+(phase||0))}};
+ const il=idb(S.ass.il);
+ // ring-down / TX feedthrough
+ for(let i=0;i<N;i++){const t=i/fs;x[i]+=vpk*0.02*Math.exp(-t*f0/3)*Math.sin(2*Math.PI*f0*t)}
+ // interfaces
+ tr.segs.forEach((s,i)=>{if(i===0||s.R<=0)return;const amp=vpk*il*Math.sqrt(s.R)*idb(-2*s.lossIn)*(s.cs);addP(2*s.t0*1e-6,amp,0)});
+ // speckle scatterers per layer
+ const per=opt.dens||6;tr.segs.forEach(s=>{const n=Math.floor(s.len*per);const bs=TIS[s.key].bs+15*Math.log10(f/2);for(let j=0;j<n;j++){const al=r()*s.len;const tt=s.t0+al/TIS[s.key].c*1e3;if(2*tt*1e-6>Tsec)continue;const loss=s.lossIn+s.a*al/10;const amp=vpk*il*idb(bs-2*loss)*g()/Math.sqrt(per);addP(2*tt*1e-6,amp,r()*6.28)}});
+ // vessel lumen: remove speckle inside vessel and add blood scatter (weak)
+ if(opt.vessel){const v=opt.vessel;const t0=2*v.t0*1e-6,t1=2*v.t1*1e-6;for(let i=Math.floor(t0*fs);i<Math.min(N,t1*fs);i++)x[i]*=0.03;addP(t0,v.wall,0);addP(t1,v.wall,Math.PI)}
+ const vn=S.en*1e-9*Math.sqrt(fs/2);for(let i=0;i<N;i++)x[i]+=vn*g();
+ return{x,fs,N,tr,vn}}
+
+function cv(id){const c=$(id);const w=c.clientWidth||600;if(!c.dataset.h)c.dataset.h=c.getAttribute('height');const h=parseFloat(c.dataset.h);const dpr=Math.min(window.devicePixelRatio||1,2);if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px'}const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return{c,x,w,h}}
+function plot(id,series,o){const {x,w,h}=cv(id);o=o||{};x.fillStyle=o.bg||'#111214';x.fillRect(0,0,w,h);const pad={l:44,r:8,t:8,b:22};const W=w-pad.l-pad.r,H=h-pad.t-pad.b;
+ let ymin=o.ymin,ymax=o.ymax;if(ymin==null||ymax==null){ymin=Infinity;ymax=-Infinity;for(const s of series)for(const v of s.y){if(isFinite(v)){ymin=Math.min(ymin,v);ymax=Math.max(ymax,v)}}if(o.sym){const m=Math.max(Math.abs(ymin),Math.abs(ymax))||1;ymin=-m;ymax=m}if(ymax===ymin){ymax+=1;ymin-=1}}
+ const xmin=o.xmin??0,xmax=o.xmax??1;const X=v=>pad.l+(v-xmin)/(xmax-xmin)*W,Y=v=>pad.t+H-(v-ymin)/(ymax-ymin)*H;
+ x.strokeStyle='#1f2226';x.lineWidth=1;x.font='11px "Geist Mono", monospace';x.fillStyle='#7d848b';
+ for(let i=0;i<=4;i++){const yv=ymin+(ymax-ymin)*i/4;x.beginPath();x.moveTo(pad.l,Y(yv));x.lineTo(w-pad.r,Y(yv));x.stroke();x.fillText(fmt(yv,Math.abs(ymax-ymin)<5?2:0),2,Y(yv)+4)}for(let i=1;i<5;i++){const xv=pad.l+W*i/5;x.beginPath();x.moveTo(xv,pad.t);x.lineTo(xv,pad.t+H);x.stroke()}
+ x.fillText(o.xl||'',pad.l,h-5);if(o.yl){x.save();x.textAlign='right';x.fillText(o.yl,w-pad.r,pad.t+11);x.restore()}
+ for(const s of series){x.strokeStyle=s.c||'#e7ecef';x.lineWidth=s.lw||1.2;x.setLineDash(s.dash||[]);x.beginPath();const n=s.y.length;const step=Math.max(1,Math.floor(n/(W*2)));let first=true;for(let i=0;i<n;i+=step){const xv=s.x?s.x[i]:xmin+(xmax-xmin)*i/(n-1);const yv=clamp(s.y[i],ymin,ymax);if(first){x.moveTo(X(xv),Y(yv));first=false}else x.lineTo(X(xv),Y(yv))}x.stroke();x.setLineDash([])}
+ if(o.marks)for(const m of o.marks){x.strokeStyle=m.c||'#ffb547';x.setLineDash([4,4]);x.beginPath();if(m.y!=null){x.moveTo(pad.l,Y(m.y));x.lineTo(w-pad.r,Y(m.y))}else{x.moveTo(X(m.x),pad.t);x.lineTo(X(m.x),pad.t+H)}x.stroke();x.setLineDash([]);if(m.t){x.fillStyle=m.c||'#ffb547';x.fillText(m.t,m.y!=null?w-pad.r-x.measureText(m.t).width-2:X(m.x)+4,m.y!=null?Y(m.y)-4:pad.t+12)}}
+ x.fillStyle='#ffb547';x.font='11.5px Geist, sans-serif';x.textAlign='right';x.font='10px "Geist Mono",monospace';x.fillStyle='#8c7340';x.fillText('SIMULATED',w-pad.r-2,h-6);x.textAlign='left';return{X,Y}}
+
+let anim=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function envelope(x,fs,f){const N=x.length,f0=f*1e6;const I=new Float64Array(N),Q=new Float64Array(N);const L=Math.max(2,Math.round(fs/f0*S.ncyc/2));let si=0,sq=0;const bi=[],bq=[];for(let n=0;n<N;n++){const c=Math.cos(2*Math.PI*f0*n/fs),s=-Math.sin(2*Math.PI*f0*n/fs);const vi=x[n]*c,vq=x[n]*s;bi.push(vi);bq.push(vq);si+=vi;sq+=vq;if(bi.length>L){si-=bi.shift();sq-=bq.shift()}I[n]=si/L*2;Q[n]=sq/L*2}const e=new Float64Array(N);for(let n=0;n<N;n++)e[n]=Math.hypot(I[n],Q[n]);e.I=I;e.Q=Q;return e}
+function tgcCurve(N,fs,f){const on=$('tgcOn')?$('tgcOn').value==='1':true;const a=0.7*f;const g=new Float64Array(N);for(let i=0;i<N;i++){const d=indOfTime(i/fs*1e6/2);g[i]=on?2*a*d/10:0}return g}
+function drawB(id,mode){const {x,w,h}=cv(id);x.fillStyle='#000';x.fillRect(0,0,w,h);const note=$('modeNote')||{};const ms=modeSupport('b');
+ if(!ms.sup){x.fillStyle='#93a1ab';x.font='15px Geist, sans-serif';x.fillText('B-mode unavailable: '+(S.el<8?'single element or too few elements.':'too few receive channels.'),16,30);x.fillText('A fixed single element gives one line (A-mode), not an image.',16,54);note.textContent='Increase elements and receive channels, or load the TCD wearable profile.';return}
+ const f=S.f,F=frame();const lin=S.sector<=0;const depth=S.tgt==='sta'?16:Math.min(95,Math.max(S.gate+25,40));const NL=96,NS=320;const re=new Float32Array(NL*NS),im=new Float32Array(NL*NS);const r=rng(11),g=gaussFn(rng(12));
+ const l=lam(1540,f),D=Math.max(S.el*S.pitch,1);const sec=(S.sector||60)*Math.PI/180;const st=(S.tilt+S.steer)*Math.PI/180;
+ const lineOf=i=>lin?{o:[0,(i/(NL-1)-0.5)*D],a:st}:{o:[0,0],a:st+(i/(NL-1)-0.5)*sec};
+ const ncB=2;const sigZ=ncB*l/2/2.355*1.6;const tr0=trace(0,f);
+ const regionOf=(px,py)=>{// tissue key at global point using radial depth
+  const dd=HR0-Math.hypot(HR0-px,py);let acc=0;for(const kk of ORDER){acc+=S.th[kk];if(dd<acc)return kk}return'brain'};
+ const inVessel=(px,py)=>{for(const kk of Object.keys(VES)){const G=vesselGeom(kk);if(G.cross){if(Math.hypot(px-G.p[0],py-G.p[1])<G.d/2)return kk}else{const dx=G.b[0]-G.a[0],dy=G.b[1]-G.a[1],L2=dx*dx+dy*dy;const t=clamp(((px-G.a[0])*dx+(py-G.a[1])*dy)/L2,0,1);if(Math.hypot(px-G.a[0]-t*dx,py-G.a[1]-t*dy)<G.d/2)return kk}}return null};
+ // scatterers in polar sample grid of each line? use Cartesian scatterers within ROI
+ const area=lin?D*depth:depth*depth*sec/2;const n=Math.min(40000,Math.floor(area*6));const P=F.P;
+ const lossAt=dd=>{const p=atInd(tr0,dd);return p?p.loss:0};
+ const lines=[];for(let i=0;i<NL;i++)lines.push(lineOf(i));
+ for(let j=0;j<n;j++){let u,v;if(lin){u=r()*depth;v=(r()-0.5)*D*1.1}else{const a=st+(r()-0.5)*sec*1.1,rr=Math.sqrt(r())*depth;u=rr*Math.cos(a-st);v=rr*Math.sin(a-st);const ca=Math.cos(st),sa=Math.sin(st);const uu=u*ca-v*sa,vv=u*sa+v*ca;u=uu;v=vv}
+  const gp=[P[0]+u*F.n[0]+v*F.t[0],P[1]+u*F.n[1]+v*F.t[1]];const key=regionOf(gp[0],gp[1]);const vk=inVessel(gp[0],gp[1]);let amp=idb((vk?TIS.blood.bs+40*Math.log10(f/2):TIS[key].bs+15*Math.log10(f/2))+60);if(key==='brain'&&r()<0.02)amp*=4;
+  const rr=Math.hypot(u,v),ang=Math.atan2(v,u);amp*=idb(-2*lossAt(rr))*g();
+  for(let i=0;i<NL;i++){const Lh=lines[i];let lat,ax;if(lin){lat=v-Lh.o[1];ax=u}else{lat=rr*Math.sin(ang-Lh.a);ax=rr*Math.cos(ang-Lh.a)}const wb=Math.max(l*Math.max(ax,2)/D,l)/2.355*1.2;if(Math.abs(lat)>3*wb)continue;const wl=Math.exp(-((lat/wb)**2)/2);const s0=ax/depth*NS;const sw=sigZ/depth*NS;for(let s=Math.max(0,Math.floor(s0-3*sw-1));s<Math.min(NS,s0+3*sw+1);s++){const dz=(s/NS*depth-ax);const e=Math.exp(-((dz/sigZ)**2)/2)*wl*amp;const ph=4*Math.PI*dz/l;re[i*NS+s]+=e*Math.cos(ph);im[i*NS+s]+=e*Math.sin(ph)}}}
+ // specular interfaces: dense points along each layer boundary, amplitude from the intensity reflection coefficient
+ {let dacc=0;for(let li=1;li<ORDER.length+1;li++){dacc+=S.th[ORDER[li-1]];const k1=ORDER[li-1],k2=ORDER[li]||'brain';const z1=Zof(TIS[k1]),z2=Zof(TIS[k2]);const Rr=Math.abs((z2-z1)/(z2+z1));const rad=HR0-dacc;
+  for(let a=-0.6;a<=0.6;a+=0.0025){const gx=HR0-rad*Math.cos(a),gy=rad*Math.sin(a);const dx=gx-P[0],dy=gy-P[1];const u=dx*F.n[0]+dy*F.n[1],v=dx*F.t[0]+dy*F.t[1];if(u<0||u>depth)continue;const rr=Math.hypot(u,v),ang=Math.atan2(v,u);if(!lin&&Math.abs(ang-st)>sec*0.6)continue;if(lin&&Math.abs(v)>D*0.6)continue;
+   const amp=idb(60)*Rr*0.25*idb(-2*lossAt(rr))*(0.7+0.6*r());for(let i=0;i<NL;i++){const Lh=lines[i];let lat,ax;if(lin){lat=v-Lh.o[1];ax=u}else{lat=rr*Math.sin(ang-Lh.a);ax=rr*Math.cos(ang-Lh.a)}const wb=Math.max(l*Math.max(ax,2)/D,l)/2.355*1.2;if(Math.abs(lat)>3*wb)continue;const wl=Math.exp(-((lat/wb)**2)/2);const s0=ax/depth*NS;const sw=sigZ/depth*NS;for(let s2=Math.max(0,Math.floor(s0-3*sw-1));s2<Math.min(NS,s0+3*sw+1);s2++){const dz=(s2/NS*depth-ax);const e=Math.exp(-((dz/sigZ)**2)/2)*wl*amp;const ph=4*Math.PI*dz/l;re[i*NS+s2]+=e*Math.cos(ph);im[i*NS+s2]+=e*Math.sin(ph)}}}}}
+ const tgc=true;const nz=idb(db(CUR.b.vn)+db(idb(60)/(S.vpp/2*idb(S.ass.il))));
+ const img=new Float32Array(NL*NS);let mx=-1e9;for(let i=0;i<NL*NS;i++){const s=i%NS;const dd=s/NS*depth;const tg=tgc?idb(2*lossAt(dd)):1;const nI=g()*nz,nQ=g()*nz;const v=Math.hypot(re[i]+nI,im[i]+nQ)*tg;img[i]=db(v);if(isFinite(img[i]))mx=Math.max(mx,img[i])}
+ const DR=50;const sc=Math.min(w/(lin?D*1.2:2*depth*Math.sin(sec/2)*1.15+4),(h-20)/depth);const ox=w/2,oy=10;const iw=Math.ceil(w),ih=Math.ceil(h);const id2=x.createImageData(iw,ih);const dpr=1;
+ const cdop=mode==='color'||mode==='power'||mode==='duplex';const Vm=S.ves;const t=(performance.now()/1000);const nyq=CUR.b.nyqV;
+ for(let py=0;py<ih;py++)for(let px=0;px<iw;px++){const X=(px-ox)/sc,Y=(py-oy)/sc;let li,si;if(lin){li=(X/D+0.5)*(NL-1);si=Y/depth*NS}else{const rr=Math.hypot(X,Y),a=Math.atan2(X,Y);li=(a/sec+0.5)*(NL-1);si=rr/depth*NS}
+  if(li<0||li>NL-1||si<0||si>=NS-1)continue;const i0=Math.floor(li),s0=Math.floor(si);const v=img[i0*NS+s0];let gv=clamp((v-(mx-DR))/DR,0,1)*255;let R=gv,G=gv,B=gv;
+  if(cdop){// map to global to check vessel
+   const aa=lin?st:st+(li/(NL-1)-0.5)*sec;const rr=lin?Y:Math.hypot(X,Y);const u=lin?Y:rr*Math.cos(aa),vv=lin?(li/(NL-1)-0.5)*D:rr*Math.sin(aa);const gp=[F.P[0]+u*F.n[0]+vv*F.t[0],F.P[1]+u*F.n[1]+vv*F.t[1]];const vk=inVessel(gp[0],gp[1]);
+   if(vk){const VG=vesselGeom(vk);const vel=vWave(t,Vm[vk].psv,Vm[vk].edv,S.hr)*0.6;let cosv;if(VG.cross)cosv=Math.sin(S.oop*Math.PI/180);else{const fv=[VG.b[0]-VG.a[0],VG.b[1]-VG.a[1]],fl=Math.hypot(...fv);const bd=[Math.cos(aa)*F.n[0]-Math.sin(aa)*F.n[1]*0+Math.sin(aa)*F.t[0],Math.cos(aa)*F.n[1]+Math.sin(aa)*F.t[1]];cosv=-(fv[0]*bd[0]+fv[1]*bd[1])/fl}
+    let va=vel*cosv;if(mode!=='power'){va=((va+nyq)%(2*nyq)+2*nyq)%(2*nyq)-nyq;const m=clamp(Math.abs(va)/nyq,0,1);if(va>=0){R=120+135*m;G=40+180*m*m;B=20}else{R=10;G=60+160*m*m;B=140+115*m}}else{const pw=clamp(0.4+0.6*Math.abs(cosv),0,1);R=255*pw;G=120*pw;B=40*pw}}}
+  const o=(py*iw+px)*4;id2.data[o]=R;id2.data[o+1]=G;id2.data[o+2]=B;id2.data[o+3]=255}
+ const dprr=Math.min(window.devicePixelRatio||1,2);x.setTransform(1,0,0,1,0,0);const tmp=document.createElement('canvas');tmp.width=iw;tmp.height=ih;tmp.getContext('2d').putImageData(id2,0,0);x.imageSmoothingEnabled=true;x.drawImage(tmp,0,0,iw*dprr,ih*dprr);x.setTransform(dprr,0,0,dprr,0,0);
+ x.fillStyle='#93a1ab';x.font='12px Geist, sans-serif';for(let d=10;d<depth;d+=10){x.fillText(d+' mm',4,oy+d*sc)}x.fillStyle='#ffb547';x.textAlign='right';x.font='10px "Geist Mono",monospace';x.fillStyle='#8c7340';x.fillText('SIMULATED',w-6,h-6);x.textAlign='left';
+ const tl=2*depth*1e-3/C0;const fps=1/((lin?NL:Math.max(48,S.el*2))*tl);
+ note.textContent=(mode==='b'?`B-mode from ${n} scatterers convolved with a depth-dependent point-spread function (lateral −6 dB width from λz/D, axial from N·λ/2), attenuated along the layered path. Line-by-line acquisition limit ~${fmt(fps,0)} fps; the bone casts the shadow seen below it.`:mode==='power'?'Power Doppler: flow detected regardless of direction; sensitivity rises with |cos θ|.':mode==='duplex'?'Duplex: B-mode with color overlay. Interleaving lowers the Doppler PRF available to each mode.':`Color Doppler: red toward, blue away; colours wrap at the Nyquist velocity (${fmt(nyq,0)} cm/s) where flow aliases.`)}
+function drawM(id){const {x,w,h}=cv(id);x.fillStyle='#000';x.fillRect(0,0,w,h);const key=S.tgt;const V=S.ves[key];const depth=key==='sta'?8:Math.min(S.gate+10,90);const dmin=key==='sta'?0:Math.max(S.gate-10,0);const c0=key==='sta'?VES.sta.p[0]:S.gate;
+ const T=3,cols=Math.floor(w-50),rows=h-40;const r=rng(3);const sp=[];for(let i=0;i<rows;i++)sp.push(r());const img=x.createImageData(cols,rows);const dd=[];
+ for(let c=0;c<cols;c++){const t=c/cols*T;const ph=((t*S.hr/60)%1);const dia=V.d*(1+0.045*shapeRaw(ph)/SHMAX);dd.push(dia);
+  for(let rr=0;rr<rows;rr++){const z=dmin+rr/rows*(depth-dmin);const inL=Math.abs(z-c0)<dia/2;const wall=Math.abs(Math.abs(z-c0)-dia/2)<0.18;let v=inL?8:60+80*sp[rr];if(wall)v=245;const o=(rr*cols+c)*4;img.data[o]=img.data[o+1]=img.data[o+2]=v;img.data[o+3]=255}}
+ const dpr=Math.min(window.devicePixelRatio||1,2);const tmp=document.createElement('canvas');tmp.width=cols;tmp.height=rows;tmp.getContext('2d').putImageData(img,0,0);x.drawImage(tmp,44,8,cols,rows);
+ x.fillStyle='#93a1ab';x.font='12px Geist, sans-serif';x.fillText(fmt(dmin,0)+' mm',2,16);x.fillText(fmt(depth,0)+' mm',2,rows);x.fillText('time → 3 s',50,h-10);x.fillStyle='#ffb547';x.textAlign='right';x.font='10px "Geist Mono",monospace';x.fillStyle='#8c7340';x.fillText('SIMULATED',w-6,h-6);x.textAlign='left';
+ if($('modeNote'))$('modeNote').textContent=`M-mode along the beam at the target: vessel walls (bright) move with each beat. Diameter ${fmt(V.d,2)} mm ± ${fmt(V.d*0.045/2*1000,0)} µm (assumed 4.5% pulsatile distension). Temporal resolution = 1/PRF = ${fmt(1000/S.prf,2)} ms; µm-level wall tracking needs RF phase tracking, not envelope.`}
+function powerBudget(mode){const A=S.ass;const act=S.duty;const nTx=Math.min(S.el,S.rx>1?S.el:S.el);const f0=S.f*1e6;
+ const drive=nTx*A.cel*1e-12*S.vpp**2*S.ncyc*S.prf*1e3/A.heff; // mW incl. HV converter loss
+ const txs=Math.min(nTx,32*Math.ceil(nTx/32))*A.txst*act*(S.prf>0?1:0);
+ const afe=S.rx*A.afemw*act;const radio=S.radio==='wifi'?A.wifi:S.radio==='ble'?A.ble:0;const fpga=A.fpga,mcu=A.mcu;
+ const items=[['Element drive (CV²·cycles·PRF / η_HV)',drive*act,'4'],['Pulser IC (TX7332, 16.4 mW/ch active)',txs,'1'],['Receive AFE (AFE5832LP)',afe,'1'],['FPGA',fpga,'5'],['MCU',mcu,'5'],['Radio',radio,S.radio==='wifi'?'2':'5']];
+ const total=items.reduce((a,b)=>a+b[1],0);return{items,total,drive}}
+function acoustic(){const A=S.ass,f=S.f;const vpk=S.vpp/2;const p0=A.sens*vpk*1e3;// Pa
+ const D=S.el*S.pitch*1e-3,E=S.elev*1e-3;const l=1540/(f*1e6);const z=Math.max(S.gate,5)*1e-3;const gain=Math.max(1,D*E/(l*z));const pF=p0*Math.min(gain,8);
+ const derate=idb(-0.3*f*z*100);const pr3=pF*derate/1e6;const MI=pr3/Math.sqrt(f);const Z=1.5e6;
+ const tau=S.ncyc/(f*1e6);const isppa=(pF*derate)**2/(2*Z)/1e4;// W/cm2
+ const ispta=isppa*tau*S.prf*1e3*S.duty;// mW/cm2
+ const area=D*E*1e4;// cm2
+ const W0=(p0**2/(2*Z))*tau*S.prf*D*E*1e3*S.duty;// mW
+ const deq=Math.sqrt(4*area/Math.PI);const TIC=W0/(40*deq);return{p0,pF,pr3,MI,isppa,ispta,W0,TIC,gain:Math.min(gain,8)}}
+const Cx=(r,i=0)=>[r,i],cA=(a,b)=>[a[0]+b[0],a[1]+b[1]],cS=(a,b)=>[a[0]-b[0],a[1]-b[1]],cM=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cD=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1]||1e-300;return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},cEj=z=>{const m=Math.exp(z[1]);return[m*Math.cos(z[0]),-m*Math.sin(z[0])]},cAbs=a=>Math.hypot(a[0],a[1]),cK=(a,s)=>[a[0]*s,a[1]*s],cPar=(a,b)=>cD(cM(a,b),cA(a,b)),cArg=a=>Math.atan2(a[1],a[0]);
+const MAT={
+ pzt:{n:'Bulk PZT',d:'PZT-5H type ceramic',mode:'thick',c:4560,rho:7500,er:1470,kt:0.50,qm:65,cls:3},
+ xtal:{n:'Single crystal',d:'PMN-PT',mode:'thick',c:4400,rho:8060,er:800,kt:0.60,qm:100,cls:3},
+ pvdf:{n:'PVDF',d:'Polymer film',mode:'thick',c:2200,rho:1780,er:12,kt:0.20,qm:13,cls:3},
+ comp:{n:'Flexible composite',d:'1-3 PZT/polymer, ~40% ceramic',mode:'thick',c:3500,rho:3700,er:600,kt:0.62,qm:12,cls:5},
+ pmut:{n:'PMUT',d:'Thin-film PZT on membrane (flexural)',mode:'flex',er:1000,keff:0.25,ql:4,qm:200,fill:0.5,tf:2,cls:5},
+ cmut:{n:'CMUT',d:'Capacitive membrane, DC biased',mode:'flex',er:1,keff:0.6,ql:1.2,qm:300,fill:0.7,tf:0.3,cls:5}};
+const BACK={air:['Air',0.0004],light:['Light epoxy',3],tung:['Tungsten-epoxy',7],heavy:['Heavy tungsten-epoxy',20]};
+const fmtE=(v,u,d=3)=>{if(!isFinite(v))return'—';const a=Math.abs(v);const P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p'],[1e-15,'f']];for(const[s,p]of P)if(a>=s*0.9999||s===1e-15)return(v/s).toPrecision(d)+' '+p+u;return v+' '+u};
+function masonSolve(m,o,f){const w=2*Math.PI*f;const kr=w/m.c;const k=[kr,-kr/(2*m.qm)];const c33=cD(Cx(m.rho*w*w),cM(k,k));const eS=m.er*E0;const h=m.kt*Math.sqrt(m.rho*m.c*m.c/eS);
+ let Zin=Cx(o.Zw),km=0;if(o.Zm){km=w/o.cm;const tn=Math.tan(km*o.dm);Zin=cM(Cx(o.Zm),cD([o.Zw,o.Zm*tn],[o.Zm,o.Zw*tn]))}
+ const jk=[-k[1],k[0]],jw=[0,w];const e1=cEj(cK(k,o.t)),e2=cEj(cK(k,-o.t));const jkc=cM(jk,c33);
+ const a11=cS(cK(jkc,-1),cM(jw,Cx(o.Zb))),a12=cS(jkc,cM(jw,Cx(o.Zb)));
+ const a21=cM(e1,cA(cK(jkc,-1),cM(jw,Zin))),a22=cM(e2,cA(jkc,cM(jw,Zin)));
+ const det=cS(cM(a11,a22),cM(a12,a21));const H=Cx(h);const a=cD(cS(cM(H,a22),cM(a12,H)),det),b=cD(cS(cM(a11,H),cM(a21,H)),det);
+ const ut=cA(cM(a,e1),cM(b,e2)),u0=cA(a,b);const V=cA(cK(cS(ut,u0),-h),Cx(o.t/eS));const I=cM(jw,Cx(o.A));
+ const vt=cM(jw,ut);const pt=cM(Zin,vt);const pw=o.Zm?cS(cK(pt,Math.cos(km*o.dm)),cM([0,o.Zm*Math.sin(km*o.dm)],vt)):pt;
+ return{ZE:cD(V,I),pI:cD(pw,I)}}
+let TLM=null;
+function tlModel(){const T=S.tl,m=MAT[T.mat],flex=m.mode==='flex';const Zw=1.5e6;
+ const w=T.w*1e-3,h=T.h*1e-3,A=w*h*(flex?m.fill:1);const f0=flex?T.ff*1e6:m.c/(2*T.t*1e-3);const t=flex?T.tf*1e-6:T.t*1e-3;
+ const C0=m.er*E0*A/t;const Zp=flex?NaN:m.rho*m.c;const zOpt=flex?NaN:Math.cbrt(Zp*Zw*Zw)/1e6;
+ const mm=Object.assign({},m,{qm:T.qm});const match=(!flex&&T.nm>0)?{Zm:T.zm*1e6,cm:T.cm,dm:T.cm/(4*f0)*T.dmf}:{};
+ let bvd=null;if(flex){const k2=m.keff**2;const C1=C0*k2/(1-k2);const w0=2*Math.PI*f0;const L1=1/(w0*w0*C1);const R1=w0*L1/T.ql;const Rl=w0*L1/T.qm;bvd={C1,L1,R1,Rrad:Math.max(R1-Rl,R1*0.02)}}
+ const core=f=>{if(flex){const wv=2*Math.PI*f;const Zm=[bvd.R1,wv*bvd.L1-1/(wv*bvd.C1)];const ZE=cPar([0,-1/(wv*C0)],Zm);return{ZE,pI:cK(cD(ZE,Zm),Math.sqrt(Zw*bvd.Rrad/A))}}return masonSolve(mm,Object.assign({t,A,Zb:T.zb*1e6,Zw},match),f)};
+ const resp=f=>{const{ZE,pI}=core(f);const Zc=[0,-1/(2*Math.PI*f*T.ccab*1e-12)];const Zn=cPar(ZE,Zc);const I=cD(Cx(1),cA(Cx(T.rs),Zn));const Vn=cM(I,Zn);const pV=cM(pI,cD(Vn,ZE));const M=cK(pI,2*A/Zw);const ZL=cPar(Cx(T.rin),Zc);const Mr=cM(M,cD(ZL,cA(ZL,ZE)));return{ZE,pV,M,Mr,pe:cM(pV,Mr)}};
+ // air-loaded resonance (how keff is measured)
+ let fr=f0,fa=f0/Math.sqrt(1-(flex?m.keff**2:0.25));if(!flex){let zmin=Infinity,zmax=0;for(let f=0.6*f0;f<1.4*f0;f+=f0/1500){const z=cAbs(masonSolve(mm,{t,A,Zb:400,Zw:400},f).ZE);if(z<zmin){zmin=z;fr=f}if(z>zmax){zmax=z;fa=f}}}
+ const keff=Math.sqrt(Math.max(0,1-(fr/fa)**2));
+ // BVD fit (thickness mode): C1 from fr/fa, R1 from loaded |Z| at fr
+ if(!flex){const C1=C0*((fa/fr)**2-1);const L1=1/((2*Math.PI*fr)**2*C1);const zl=cAbs(core(fr).ZE);const x=2*Math.PI*fr*C0*zl;const R1=x<0.999?zl/Math.sqrt(1-x*x):zl*20;bvd={C1,L1,R1,Rrad:R1}}
+ const bvdZ=f=>{const wv=2*Math.PI*f;return cPar([0,-1/(wv*C0)],[bvd.R1,wv*bvd.L1-1/(wv*bvd.C1)])};
+ // impedance sweep
+ const fz=[],zl=[],za=[],zb=[],ph=[];for(let i=0;i<500;i++){const f=f0*(0.2+2*i/499);fz.push(f/1e6);const Z=core(f).ZE;zl.push(Math.log10(cAbs(Z)));ph.push(cArg(Z)*180/Math.PI);zb.push(Math.log10(cAbs(bvdZ(f))));za.push(flex?NaN:Math.log10(cAbs(masonSolve(mm,{t,A,Zb:400,Zw:400},f).ZE)))}
+ // FFT-grid responses and waveforms
+ const N=2048,fsr=32*f0,df=fsr/N;const drv=new Float64Array(N);for(let n=0;n<T.ncyc*32;n++)drv[n]=Math.sin(2*Math.PI*n/32)>=0?1:-1;
+ const dr=Float64Array.from(drv),di=new Float64Array(N);fft(dr,di);
+ const Pr=new Float64Array(N),Pi=new Float64Array(N),Er=new Float64Array(N),Ei=new Float64Array(N),Ar=new Float64Array(N),Ai=new Float64Array(N);const hx=[],htx=[],hrx=[],hpe=[];let peMax=0,peF=f0;const peAbs=[];
+ for(let kk=1;kk<N/2;kk++){const f=kk*df;const r=resp(f);const V=[dr[kk],di[kk]];const p=cM(V,r.pV),e=cM(V,r.pe);Pr[kk]=p[0];Pi[kk]=p[1];Pr[N-kk]=p[0];Pi[N-kk]=-p[1];Er[kk]=e[0];Ei[kk]=e[1];Er[N-kk]=e[0];Ei[N-kk]=-e[1];Ar[kk]=2*e[0];Ai[kk]=2*e[1];
+  const ape=cAbs(r.pe);peAbs.push([f,ape]);if(f<2*f0&&ape>peMax){peMax=ape;peF=f}if(f<=3*f0){hx.push(f/1e6);htx.push(db(cAbs(r.pV)));hrx.push(db(cAbs(r.Mr)));hpe.push(db(ape))}}
+ const ifft=(re,im)=>{const r2=Float64Array.from(re),i2=Float64Array.from(im,v=>-v);fft(r2,i2);return Array.from(r2,v=>v/N)};
+ const pt=ifft(Pr,Pi),et=ifft(Er,Ei);const ar=Float64Array.from(Ar),ai=Float64Array.from(Ai,v=>-v);fft(ar,ai);const env=Array.from(ar,(v,i)=>Math.hypot(v,ai[i])/N);
+ let ip=peAbs.findIndex(q=>q[0]===peF),il=ip,ih=ip;while(il>0&&peAbs[il-1][1]>=peMax/2)il--;while(ih<peAbs.length-1&&peAbs[ih+1][1]>=peMax/2)ih++;const flo=peAbs[il][0],fhi=peAbs[ih][0];const fc=(flo+fhi)/2,bw=(fhi-flo)/fc;
+ const em=Math.max(...env);let i0=-1,i1=-1;env.forEach((v,i)=>{if(v>=em*0.1){if(i0<0)i0=i;i1=i}});const plen=(i1-i0)/fsr;
+ const r0=resp(f0),rc=resp(fc);const tt=[...Array(N)].map((_,i)=>i/fsr*1e6);
+ const lam=1540/f0*1e3;const pitch=T.w+T.kerf;
+ TLM={T,m,flex,f0,fr,fa,keff,C0,Zp,zOpt,bvd,A,t,fz,zl,za,zb,ph,hx,htx,hrx,hpe,pt,et,env,tt,fc,bw,plen,r0,rc,peMax,lam,pitch,fsr};return TLM}
+function tlBeam(){const T=S.tl,f0=TLM.f0,lam=TLM.lam,k=2*Math.PI/lam;const N=T.N,p=TLM.pitch,we=T.w,zf=T.zf;
+ const xe=[...Array(N)].map((_,i)=>(i-(N-1)/2)*p);const sinc=x=>Math.abs(x)<1e-9?1:Math.sin(x)/x;
+ const field=(srcs,x,z)=>{let re=0,im=0;for(const s of srcs){const dx=x-s.x,dz=z-s.z,r=Math.hypot(dx,dz);const amp=s.a*sinc(Math.PI*s.w*dx/r/lam)/Math.sqrt(Math.max(r,lam));const ph=-k*r+s.ph;re+=amp*Math.cos(ph);im+=amp*Math.sin(ph)}return Math.hypot(re,im)};
+ const inPlane=xe.map(x=>({x,z:0,w:we,a:1,ph:k*Math.hypot(x,zf)}));
+ const nE=41,hh=T.h;const Rc=T.rc;const elev=[...Array(nE)].map((_,i)=>{const y=(i-(nE-1)/2)*hh/(nE-1);return{x:y,z:0,w:hh/nE,a:1,ph:Rc>0?k*Math.hypot(y,Rc):0}});
+ const xs=[],a1=[],a2=[];for(let i=0;i<=240;i++){const x=-15+30*i/240;xs.push(x);a1.push(field(inPlane,x,zf));a2.push(field(elev,x,zf))}
+ const zs=[],b1=[],b2=[];for(let i=0;i<=240;i++){const z=2+118*i/240;zs.push(z);b1.push(field(inPlane,0,z)**2);b2.push(field(elev,0,z)**2)}
+ const nrm=a=>{const m=Math.max(...a);return a.map(v=>db(v/m))},nrmI=a=>{const m=Math.max(...a);return a.map(v=>10*Math.log10(v/m+1e-12))};
+ const w6=(xs,y)=>{const yy=nrm(y);let l=null,r=null;const c=yy.indexOf(0);for(let i=c;i>=0;i--)if(yy[i]<-6){l=xs[i];break}for(let i=c;i<yy.length;i++)if(yy[i]<-6){r=xs[i];break}return l!=null&&r!=null?r-l:NaN};
+ return{xs,a1:nrm(a1),a2:nrm(a2),zs,b1:nrmI(b1),b2:nrmI(b2),wIn:w6(xs,a1),wEl:w6(xs,a2)}}
+function drawTLX(){const {x,w,h}=cv('tlx');const T=S.tl,M=TLM;x.fillStyle='#050607';x.fillRect(0,0,w,h);x.font='11.5px "Geist Mono", monospace';
+ const panel=(px,pw,title)=>{x.strokeStyle='#1d252b';x.strokeRect(px+0.5,10.5,pw-1,h-21);x.fillStyle='#8e9aa3';x.font='12px Geist, sans-serif';x.fillText(title,px+8,26);x.font='11.5px "Geist Mono", monospace'};
+ const half=w/2-6;const nar=w<560;panel(4,half,nar?'Azimuth':'Azimuth (in-plane): elements and kerfs');panel(w/2+2,half,nar?'Elevation':'Elevation: element height and lens');if(nar)x.font='10px "Geist Mono", monospace';
+ const dimLine=(x1,y1,x2,y2,txt,c)=>{x.strokeStyle=c||'#6f7d87';x.lineWidth=1;x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.fillStyle=c||'#b8c2c9';x.fillText(txt,Math.min(x1,x2)+3,Math.min(y1,y2)-3)};
+ if(M.flex){// membrane device
+  const px=24,py=60,pw=half-40;const nCell=6;const cw=pw/nCell;x.fillStyle='#2a2f35';x.fillRect(px,py+80,pw,50);x.fillStyle='#8e9aa3';x.fillText('silicon substrate',px+6,py+120);
+  for(let i=0;i<nCell;i++){const cx=px+i*cw;x.fillStyle='#0a0c0e';x.fillRect(cx+cw*0.12,py+62,cw*0.76,18);x.fillStyle=T.mat==='cmut'?'#7a8794':'#c8c2b4';x.fillRect(cx+cw*0.08,py+54,cw*0.84,8);x.fillStyle='#d9b44a';x.fillRect(cx+cw*0.2,py+50,cw*0.6,4)}
+  x.fillStyle='#b8c2c9';x.fillText(T.mat==='cmut'?`vacuum gap ${T.tf} µm, DC bias + AC drive`:`PZT film ${T.tf} µm on membrane`,px,py+40);x.fillText('membrane cells (not to scale)',px,py+150);
+  const ex=w/2+30,ey=60;x.fillStyle='#2a2f35';x.fillRect(ex,ey+80,half-60,30);x.fillStyle='#6b7f88';x.fillRect(ex,ey+60,half-60,20);x.fillStyle='#b8c2c9';x.fillText(`height ${T.h} mm, fill factor ${MAT[T.mat].fill}`,ex,ey+40);
+  $('tlxNote').textContent='Schematic: flexural device, frequency set by membrane geometry';return}
+ const n=Math.min(T.N,9);const back=Math.max(1.5*T.t,2),mt=T.nm?T.cm/(4*M.f0)*T.dmf*1e3:0;const lens=T.rc>0?0.6:0;const stack=back+T.t+mt+lens;
+ const ax0=24,aw=half-44,ay0=40,ah=h-80;const sx=aw/(n*M.pitch),sy=ah/stack;let y=ay0;
+ // lens/patient side at top
+ x.fillStyle='#16303a';x.fillRect(ax0,y,aw,lens*sy);y+=lens*sy;
+ if(mt){x.fillStyle='#2f8f8a';x.fillRect(ax0,y,aw,mt*sy);x.fillStyle='#d9f2ef';x.fillText(`matching ${fmt(mt*1e3,0)} µm, ${T.zm} MRayl`,ax0+4,y+Math.min(mt*sy,14)-2);y+=mt*sy}
+ for(let i=0;i<n;i++){const ex=ax0+i*M.pitch*sx;x.fillStyle='#cfc8b8';x.fillRect(ex,y,T.w*sx,T.t*sy);x.fillStyle='#d9b44a';x.fillRect(ex,y,T.w*sx,1.5);x.fillRect(ex,y+T.t*sy-1.5,T.w*sx,1.5);x.fillStyle='#14181b';x.fillRect(ex+T.w*sx,y,T.kerf*sx,T.t*sy)}
+ const yp=y;y+=T.t*sy;x.fillStyle='#3a3f45';x.fillRect(ax0,y,aw,back*sy);x.strokeStyle='#4b5259';x.beginPath();for(let k2=-ah;k2<aw;k2+=8){x.moveTo(ax0+k2,y+back*sy);x.lineTo(ax0+k2+back*sy,y)}x.save();x.rect(ax0,y,aw,back*sy);x.clip();x.stroke();x.restore();
+ x.fillStyle='#e3e7ea';x.fillText(`backing ${BACK[T.bk]?BACK[T.bk][0]:''} ${T.zb} MRayl`,ax0+4,y+16);
+ dimLine(ax0,yp-4,ax0+T.w*sx,yp-4,'');x.fillStyle='#b8c2c9';x.fillText(`w ${T.w} · kerf ${T.kerf} · pitch ${fmt(M.pitch,3)} mm`,ax0,h-30);
+ x.fillStyle='#1a1205';x.fillText('',0,0);x.fillStyle='#f2a93b';x.fillText(`t ${fmt(T.t*1e3,0)} µm`,ax0+aw-74,yp+T.t*sy/2+4);
+ if(T.N>n){x.fillStyle='#8e9aa3';x.fillText(`showing ${n} of ${T.N}`,ax0+aw-120,h-16)}
+ // elevation
+ const ex0=w/2+24,ew=half-44,ey0=40,eh=h-80;const sx2=ew/(T.h*1.15),sy2=sy;let yy=ey0;const cxE=ex0+ew/2;
+ if(T.rc>0){x.fillStyle='#16303a';x.beginPath();const R=T.rc*sx2;const hw=T.h/2*sx2;const sag=(T.rc-Math.sqrt(Math.max(T.rc**2-(T.h/2)**2,0)))*sy2*4;x.moveTo(cxE-hw,yy+lens*sy);x.quadraticCurveTo(cxE,yy+lens*sy+Math.min(sag,lens*sy*2)-lens*sy*1.5,cxE+hw,yy+lens*sy);x.lineTo(cxE+hw,yy+lens*sy);x.fill();x.fillStyle='#7fd8e6';x.fillText(`lens focus ${T.rc} mm`,ex0,ey0-6)}
+ yy+=lens*sy;if(mt){x.fillStyle='#2f8f8a';x.fillRect(cxE-T.h/2*sx2,yy,T.h*sx2,mt*sy);yy+=mt*sy}
+ x.fillStyle='#cfc8b8';x.fillRect(cxE-T.h/2*sx2,yy,T.h*sx2,T.t*sy);x.fillStyle='#d9b44a';x.fillRect(cxE-T.h/2*sx2,yy,T.h*sx2,1.5);x.fillRect(cxE-T.h/2*sx2,yy+T.t*sy-1.5,T.h*sx2,1.5);yy+=T.t*sy;x.fillStyle='#3a3f45';x.fillRect(cxE-T.h/2*sx2,yy,T.h*sx2,back*sy);
+ x.fillStyle='#b8c2c9';x.fillText(`height ${T.h} mm`,cxE-40,h-16);$('tlxNote').textContent='Axes scaled independently; dimensions annotated';}
+const BFM=[['das','Delay-and-sum'],['dyn','Dynamic receive'],['pw','Plane wave'],['comp','Coherent compounding'],['sa','Synthetic aperture'],['cf','Adaptive (coherence factor)']];
+let BFS=null,bfPlay=true,bfT0=0,bfPsfTimer=0;
+function bfGeom(ideal){const B=S.bf,f=B.f,c=1.54,lam=c/f;const N=B.N,p=B.pitch,we=p*0.85;
+ const xe=[...Array(N)].map((_,i)=>(i-(N-1)/2)*p);
+ const apf=i=>{const u=(i+0.5)/N;return B.apod==='hann'?0.5-0.5*Math.cos(2*Math.PI*u):B.apod==='hamming'?0.54-0.46*Math.cos(2*Math.PI*u):B.apod==='tukey'?(u<0.25?0.5-0.5*Math.cos(Math.PI*u/0.25):u>0.75?0.5-0.5*Math.cos(Math.PI*(1-u)/0.25):1):1};
+ const ap=xe.map((_,i)=>apf(i));const g1=gaussFn(rng(77)),g2=gaussFn(rng(78)),g3=gaussFn(rng(79));
+ const a=ideal?ap.slice():ap.map(v=>v*Math.max(0,1+B.ampErr/100*g1()));
+ const ph=ideal?xe.map(()=>0):xe.map(()=>B.phErr/360/f*g2());
+ let ab=xe.map(()=>0);if(B.aberr&&!ideal){const raw=xe.map(()=>g3());const Lc=Math.max(0,Math.round(B.corrLen/p/2));let sm=raw.map((_,i)=>{let s=0;for(let j=i-Lc;j<=i+Lc;j++)if(j>=0&&j<N)s+=raw[j];return s});const mu=sm.reduce((q,v)=>q+v,0)/N;sm=sm.map(v=>v-mu);const sd=Math.sqrt(sm.reduce((q,v)=>q+v*v,0)/N)||1;const st=B.sigt*(1/1.54-1/2.8);ab=sm.map(v=>v/sd*st)}
+ return{f,c,lam,N,p,we,xe,ap,a,ph,ab,corr:B.corr&&!ideal}}
+const sincf=x=>Math.abs(x)<1e-9?1:Math.sin(x)/x;
+function bfEmit(G,mode,angDeg){const B=S.bf,c=G.c,th=angDeg*Math.PI/180;let d,am=G.a.slice();
+ if(mode==='focus'){const F=[B.zf*Math.sin(th),B.zf*Math.cos(th)];const r=G.xe.map(x=>Math.hypot(F[0]-x,F[1]));const rm=Math.max(...r);d=r.map(v=>(rm-v)/c)}
+ else if(mode==='plane'){const s=G.xe.map(x=>x*Math.sin(th)/c);const m=Math.min(...s);d=s.map(v=>v-m)}
+ else{d=G.xe.map(()=>0);const m0=Math.floor(G.N/2);am=am.map((v,i)=>i===m0?v:0)}
+ const prog=d.map((v,i)=>v+G.ph[i]-(G.corr?G.ab[i]:0));const act=prog.map((v,i)=>v+G.ab[i]);return{d,prog,act,am}}
+const bfTxMode=()=>({das:'focus',dyn:'focus',cf:'focus',pw:'plane',comp:'plane',sa:'single'})[S.bf.method];
+function bfCompute(){const B=S.bf;const G=bfGeom(false);const lam=G.lam;const N=G.N;
+ const D=N*G.p;const zmax=Math.min(160,Math.max(B.zf*1.45,70*lam,25));const xh=Math.max(zmax*0.45,D/2+6*lam);
+ let nx=Math.floor(Math.sqrt(2.5e6/N*(2*xh/zmax)));nx=clamp(nx,110,240);const nz=Math.round(nx*zmax/(2*xh));const P=nx*nz;
+ const E=bfEmit(G,bfTxMode(),B.steer);const TD=new Float32Array(N*P),WT=new Float32Array(N*P);
+ for(let i=0;i<N;i++){if(!E.am[i])continue;const xi=G.xe[i],ai=E.am[i],di=E.act[i];for(let iz=0;iz<nz;iz++){const z=(iz+0.5)/nz*zmax;for(let ix=0;ix<nx;ix++){const x=-xh+(ix+0.5)/nx*2*xh;const dx=x-xi,r=Math.hypot(dx,z);const o=i*P+iz*nx+ix;TD[o]=di+r/G.c;WT[o]=ai*sincf(Math.PI*G.we*dx/r/lam)/Math.sqrt(Math.max(r,lam)/lam)}}}
+ const CW=new Float32Array(P);let cmax=0,cmi=0;const w=2*Math.PI*G.f;for(let pI=0;pI<P;pI++){let re=0,im=0;for(let i=0;i<N;i++){const o=i*P+pI;const wt=WT[o];if(!wt)continue;const q=-w*TD[o];re+=wt*Math.cos(q);im+=wt*Math.sin(q)}const v=Math.hypot(re,im);CW[pI]=v;if(v>cmax&&pI>nx*3){cmax=v;cmi=pI}}
+ // beam patterns at r = zf
+ const ang=[],tx=[],rx=[],tw=[];const th0=B.steer*Math.PI/180;const F=[B.zf*Math.sin(th0),B.zf*Math.cos(th0)];
+ for(let a=-80;a<=80;a+=0.25){const t=a*Math.PI/180;const Q=[B.zf*Math.sin(t),B.zf*Math.cos(t)];let tr=0,ti=0,rr=0,ri=0;
+  for(let i=0;i<N;i++){const dx=Q[0]-G.xe[i],r=Math.hypot(dx,Q[1]);const dir=sincf(Math.PI*G.we*dx/r/lam)/Math.sqrt(r);
+   if(E.am[i]){const q=-w*(E.act[i]+r/G.c);tr+=E.am[i]*dir*Math.cos(q);ti+=E.am[i]*dir*Math.sin(q)}
+   const rF=Math.hypot(F[0]-G.xe[i],F[1]);const q2=-w*((r-rF)/G.c+G.ab[i]-(G.corr?G.ab[i]:0));rr+=G.a[i]*dir*Math.cos(q2);ri+=G.a[i]*dir*Math.sin(q2)}
+  ang.push(a);tx.push(Math.hypot(tr,ti));rx.push(Math.hypot(rr,ri));tw.push(Math.hypot(tr,ti)*Math.hypot(rr,ri))}
+ const nd=a=>{const m=Math.max(...a)||1;return a.map(v=>db(v/m))};
+ BFS={G,E,TD,WT,CW,cmax,cmi,nx,nz,P,zmax,xh,ang,tx:nd(tx),rx:nd(rx),tw:nd(tw),F,psf:BFS&&BFS.psfKey===bfPsfKey()?BFS.psf:null,psfKey:BFS?BFS.psfKey:''};
+ const T=G.ncyc;BFS.T=S.bf.ncyc/G.f;BFS.tmax=Math.max(...E.act)+zmax*1.08/G.c+BFS.T;return BFS}
+function bfPsfKey(){return JSON.stringify(S.bf)}
+function bfPSF(G){const B=S.bf,c=G.c,f=G.f,w=2*Math.PI*f,lam=G.lam,N=G.N,xe=G.xe;const th=B.steer*Math.PI/180;
+ const F=[B.zf*Math.sin(th),B.zf*Math.cos(th)];const ux=[Math.cos(th),-Math.sin(th)],uz=[Math.sin(th),Math.cos(th)];
+ const TG=[F,[F[0]+3*ux[0],F[1]+3*ux[1]],[F[0]+10*uz[0],F[1]+10*uz[1]]];const nT=TG.length;
+ const sig=B.ncyc/f/2.355;const lim=4*sig;
+ const dirA=(i,X,Z)=>{const dx=X-xe[i],r=Math.hypot(dx,Z);return sincf(Math.PI*G.we*dx/r/lam)/Math.sqrt(Math.max(r,lam)/lam)};
+ const rT=TG.map(T=>xe.map(x=>Math.hypot(T[0]-x,T[1]))),dT=TG.map(T=>xe.map((_,i)=>dirA(i,T[0],T[1])));
+ const nx=72,nz=80,x0=-10,x1=10,z0=-6,z1=16;// in rotated frame (lateral s, axial u) around F
+ const img=new Float32Array(nx*nz);const method=B.method;
+ const txAt=(act,am,T,ti)=>{let wr=0,wi=0,ws=0,wt=0;for(let i=0;i<N;i++){if(!am[i])continue;const tt=act[i]+rT[ti][i]/c;const wg=am[i]*dT[ti][i];ws+=Math.abs(wg);wt+=Math.abs(wg)*tt;const q=-w*tt;wr+=wg*Math.cos(q);wi+=wg*Math.sin(q)}const tb=wt/(ws||1);const q=w*tb;return{A:[wr*Math.cos(q)-wi*Math.sin(q),wr*Math.sin(q)+wi*Math.cos(q)],tb}};
+ // events independent of pixel
+ let events=null;
+ if(method==='pw'||method==='comp'){const na=method==='pw'?1:B.nang;events=[];for(let e=0;e<na;e++){const al=(na===1?B.steer:B.steer-B.span/2+B.span*e/(na-1))*Math.PI/180;const s=xe.map(x=>x*Math.sin(al)/c);const m=Math.min(...s);const prog=s.map((v,i)=>v-m+G.ph[i]-(G.corr?G.ab[i]:0));const act=prog.map((v,i)=>v+G.ab[i]);events.push({al,m,tx:TG.map((T,ti)=>txAt(act,G.a,T,ti))})}}
+ if(method==='sa'){const ne=Math.min(N,16);events=[];for(let e=0;e<ne;e++){const m=Math.round(e*(N-1)/Math.max(ne-1,1));const am=xe.map((_,i)=>i===m?G.a[i]:0);const act=xe.map((_,i)=>G.ph[i]+G.ab[i]);events.push({m,tx:TG.map((T,ti)=>txAt(act,am,T,ti))})}}
+ const sj=new Float64Array(2*N);
+ for(let iz=0;iz<nz;iz++){const u=z0+(iz+0.5)/nz*(z1-z0);for(let ix=0;ix<nx;ix++){const s=x0+(ix+0.5)/nx*(x1-x0);const Px=F[0]+s*ux[0]+u*uz[0],Pz=F[1]+s*ux[1]+u*uz[1];let br=0,bi=0;
+  const rP=xe.map(x=>Math.hypot(Px-x,Pz));const corrRx=G.corr?G.ab:null;
+  const addRx=(tbf,tx)=>{// tbf: tx beamformer time; accumulate per channel
+   for(let j=0;j<N;j++){const wj=G.ap[j];if(!wj)continue;const tb=tbf(j);let cr=0,ci=0;for(let ti=0;ti<nT;ti++){const X=tx[ti];const del=tb-(X.tb+rT[ti][j]/c+G.ab[j]);if(del>lim||del<-lim)continue;const en=Math.exp(-0.5*(del/sig)**2)*dT[ti][j]*wj;const q=w*del;const cq=Math.cos(q),sq=Math.sin(q);cr+=en*(X.A[0]*cq-X.A[1]*sq);ci+=en*(X.A[0]*sq+X.A[1]*cq)}sj[2*j]+=cr;sj[2*j+1]+=ci}};
+  sj.fill(0);
+  if(method==='das'||method==='dyn'||method==='cf'){const thP=Math.atan2(Px,Pz),rho=Math.hypot(Px,Pz);const FP=[B.zf*Math.sin(thP),B.zf*Math.cos(thP)];const rF=xe.map(x=>Math.hypot(FP[0]-x,FP[1]));const rm=Math.max(...rF);
+   const prog=rF.map((v,i)=>(rm-v)/c+G.ph[i]-(G.corr?G.ab[i]:0)),act=prog.map((v,i)=>v+G.ab[i]);const tx=TG.map((T,ti)=>txAt(act,G.a,T,ti));const t0=(rho+rm-B.zf)/c;
+   if(method==='das')addRx(j=>t0+(rho+rF[j]-B.zf)/c+(corrRx?corrRx[j]:0),tx);else addRx(j=>t0+rP[j]/c+(corrRx?corrRx[j]:0),tx)}
+  else if(events&&method!=='sa'){for(const ev of events){const t0=(Px*Math.sin(ev.al)+Pz*Math.cos(ev.al)-ev.m)/c;addRx(j=>t0+rP[j]/c+(corrRx?corrRx[j]:0),ev.tx)}}
+  else if(events){for(const ev of events){const t0=rP[ev.m]/c+(G.corr?G.ab[ev.m]:0);addRx(j=>t0+rP[j]/c+(corrRx?corrRx[j]:0),ev.tx)}}
+  let inc=0,na=0;for(let j=0;j<N;j++){br+=sj[2*j];bi+=sj[2*j+1];inc+=sj[2*j]**2+sj[2*j+1]**2;if(G.ap[j])na++}
+  let v=Math.hypot(br,bi);if(method==='cf')v*=(br*br+bi*bi)/(na*inc+1e-300);img[iz*nx+ix]=v}}
+ return{img,nx,nz,x0,x1,z0,z1,TG,F}}
+function bfRunPSF(){const B=S.bf;const k=bfPsfKey();const G=bfGeom(false),Gi=bfGeom(true);const r=bfPSF(G);const ri=(B.aberr||B.phErr>0||B.ampErr>0)?bfPSF(Gi):r;
+ const mx=Math.max(...r.img),mi=Math.max(...ri.img);
+ const cut=(R,ax,m)=>{const out=[],xs=[];const n=ax?R.nz:R.nx;for(let i=0;i<n;i++){let v;if(ax){const ix=Math.round((0-R.x0)/(R.x1-R.x0)*R.nx-0.5);v=R.img[i*R.nx+clamp(ix,0,R.nx-1)];xs.push(R.z0+(i+0.5)/R.nz*(R.z1-R.z0))}else{const iz=Math.round((0-R.z0)/(R.z1-R.z0)*R.nz-0.5);v=R.img[clamp(iz,0,R.nz-1)*R.nx+i];xs.push(R.x0+(i+0.5)/R.nx*(R.x1-R.x0))}out.push(db(v/m))}return{xs,out}};
+ const w6=(c)=>{let pk=0,pi=0;c.out.forEach((v,i)=>{const d=Math.abs(c.xs[i]);if(d<2&&v>pk-99&&(pi===0||v>c.out[pi])){pi=i}});const ref=c.out[pi];let l=pi,r2=pi;while(l>0&&c.out[l]>ref-6)l--;while(r2<c.out.length-1&&c.out[r2]>ref-6)r2++;return c.xs[r2]-c.xs[l]};
+ const lat=cut(r,false,mx),axl=cut(r,true,mx),latI=cut(ri,false,mi);
+ BFS.psf={r,ri,mx,mi,lat,axl,latI,wl:w6(lat),wa:w6(axl),loss:db(mx/mi)};BFS.psfKey=k}
+function drawField(){if(!BFS)return;const{x,w,h}=cv('bfCv');const B=S.bf,G=BFS.G;x.fillStyle='#000';x.fillRect(0,0,w,h);
+ const nx=BFS.nx,nz=BFS.nz,P=BFS.P;const sc=Math.min(w/(2*BFS.xh),(h-24)/BFS.zmax);const ox=w/2,oy=14;const iw=2*BFS.xh*sc,ih=BFS.zmax*sc;
+ const im=new ImageData(nx,nz);const d=im.data;const mode=B.disp;let tNow=0;
+ if(mode==='int'){const cm=BFS.cmax||1;const stops=[[0,0,0,0],[0.35,8,52,62],[0.65,30,140,158],[0.85,56,201,220],[1,232,251,255]];for(let p=0;p<P;p++){const v=clamp((db(BFS.CW[p]/cm)+40)/40,0,1);let k2=1;while(k2<stops.length-1&&stops[k2][0]<v)k2++;const a=stops[k2-1],b=stops[k2];const t=(v-a[0])/(b[0]-a[0]||1);d[4*p]=a[1]+(b[1]-a[1])*t;d[4*p+1]=a[2]+(b[2]-a[2])*t;d[4*p+2]=a[3]+(b[3]-a[3])*t;d[4*p+3]=255}}
+ else{tNow=reduce||!bfPlay?(BFS.tStill??(B.zf*0.8/G.c+Math.max(...BFS.E.act))):bfT0;const T=BFS.T,N=G.N,LUT=BFS.lut||(BFS.lut=(()=>{const L=new Float32Array(513);for(let i=0;i<=512;i++){const u=i/512;L[i]=Math.sin(2*Math.PI*B.ncyc*u)*(0.5-0.5*Math.cos(2*Math.PI*u))}return L})());const nrm=1/(BFS.cmax*0.9||1);const TD=BFS.TD,WT=BFS.WT;
+  const VV=BFS.vv||(BFS.vv=new Float32Array(P));let fmx=1e-12;for(let p=0;p<P;p++){let v=0;for(let i=0;i<N;i++){const o=i*P+p;const wt=WT[o];if(!wt)continue;const u=(tNow-TD[o])/T;if(u<=0||u>=1)continue;v+=wt*LUT[(u*512)|0]}VV[p]=v;const av=Math.abs(v);if(av>fmx)fmx=av}BFS.gain=0.8*(BFS.gain||fmx)+0.2*fmx;for(let p=0;p<P;p++){const v=VV[p]/BFS.gain;const m=Math.min(1,Math.abs(v))**0.55;if(v>0){d[4*p]=56*m;d[4*p+1]=201*m;d[4*p+2]=220*m}else{d[4*p]=70*m;d[4*p+1]=86*m;d[4*p+2]=118*m}d[4*p+3]=255}}
+ const tmp=document.createElement('canvas');tmp.width=nx;tmp.height=nz;tmp.getContext('2d').putImageData(im,0,0);x.imageSmoothingEnabled=true;x.drawImage(tmp,ox-iw/2,oy,iw,ih);
+ const X=v=>ox+v*sc,Y=v=>oy+v*sc;
+ // grid
+ x.strokeStyle='rgba(255,255,255,0.07)';x.lineWidth=1;x.font='11px "Geist Mono", monospace';x.fillStyle='#8e9aa3';const step=BFS.zmax>80?20:10;for(let z=step;z<BFS.zmax;z+=step){x.beginPath();x.moveTo(X(-BFS.xh),Y(z));x.lineTo(X(BFS.xh),Y(z));x.stroke();x.fillText(z+' mm',X(-BFS.xh)+4,Y(z)-3)}for(let xx=-Math.floor(BFS.xh/step)*step;xx<=BFS.xh;xx+=step){x.beginPath();x.moveTo(X(xx),Y(0));x.lineTo(X(xx),Y(BFS.zmax));x.stroke()}
+ // skull phase screen
+ if(B.aberr){x.fillStyle='rgba(236,229,214,0.18)';x.fillRect(X(-BFS.xh),Y(0),iw,Math.max(3,1.5*sc));x.fillStyle='#d8cfbd';x.fillText('skull phase screen (thin, at aperture)',X(-BFS.xh)+4,Y(0)+Math.max(3,1.5*sc)+11)}
+ // grating lobe directions
+ const th=B.steer*Math.PI/180;for(const m of[-2,-1,1,2]){const s=Math.sin(th)+m*G.lam/G.p;if(Math.abs(s)<=1){const a=Math.asin(s);x.strokeStyle='rgba(255,75,62,0.7)';x.setLineDash([5,5]);x.beginPath();x.moveTo(X(0),Y(0));x.lineTo(X(Math.sin(a)*BFS.zmax*1.2),Y(Math.cos(a)*BFS.zmax*1.2));x.stroke();x.setLineDash([])}}
+ // steering axis and focus
+ const tm=bfTxMode();x.strokeStyle='rgba(242,169,59,0.5)';x.setLineDash([3,5]);x.beginPath();x.moveTo(X(0),Y(0));x.lineTo(X(Math.sin(th)*BFS.zmax),Y(Math.cos(th)*BFS.zmax));x.stroke();x.setLineDash([]);
+ if(tm==='focus'){const F=BFS.F;x.strokeStyle='#f2a93b';x.lineWidth=1.5;x.beginPath();x.moveTo(X(F[0])-6,Y(F[1]));x.lineTo(X(F[0])+6,Y(F[1]));x.moveTo(X(F[0]),Y(F[1])-6);x.lineTo(X(F[0]),Y(F[1])+6);x.stroke()}
+ // elements
+ const E=BFS.E;for(let i=0;i<G.N;i++){const xx=G.xe[i];const firing=mode==='snap'&&E.am[i]&&tNow>=E.act[i]&&tNow<=E.act[i]+BFS.T;x.fillStyle=!E.am[i]?'#2a3138':firing?'#f2a93b':'#6b5a3a';x.fillRect(X(xx-G.we/2),oy-9,Math.max(1,G.we*sc),7)}
+ x.fillStyle='#e3e7ea';x.fillRect(12,h-10,10*sc,2);x.fillText('10 mm',16+10*sc,h-6);x.fillStyle='#f2a93b';x.textAlign='right';x.font='10px "Geist Mono",monospace';x.fillStyle='#8c7340';x.fillText('SIMULATED',w-6,h-6);x.textAlign='left';
+ $('bfT').textContent=mode==='snap'?'t = '+fmt(tNow,2)+' µs':'peak at '+fmt(((BFS.cmi/nx|0)+0.5)/nz*BFS.zmax,1)+' mm'}
+function drawPSF(){const{x,w,h}=cv('bfPsf');x.fillStyle='#000';x.fillRect(0,0,w,h);const Q=BFS&&BFS.psf;if(!Q){x.fillStyle='#8e9aa3';x.font='13px Geist, sans-serif';x.fillText('Computing…',12,24);return}
+ const R=Q.r;const im=new ImageData(R.nx,R.nz);for(let i=0;i<R.nx*R.nz;i++){const v=clamp((db(R.img[i]/Q.mx)+50)/50,0,1)*255;im.data[4*i]=v;im.data[4*i+1]=v;im.data[4*i+2]=v;im.data[4*i+3]=255}
+ const sc=Math.min((w-40)/(R.x1-R.x0),(h-24)/(R.z1-R.z0));const ox=36,oy=6;const tmp=document.createElement('canvas');tmp.width=R.nx;tmp.height=R.nz;tmp.getContext('2d').putImageData(im,0,0);x.imageSmoothingEnabled=true;x.drawImage(tmp,ox,oy,(R.x1-R.x0)*sc,(R.z1-R.z0)*sc);
+ x.fillStyle='#8e9aa3';x.font='11px "Geist Mono", monospace';for(let u=Math.ceil(R.z0/5)*5;u<=R.z1;u+=5)x.fillText((u>=0?'+':'')+u,2,oy+(u-R.z0)*sc+4);x.fillText('lateral −10 … +10 mm about focus; 50 dB',ox,h-6);x.fillStyle='#f2a93b';x.textAlign='right';x.font='10px "Geist Mono",monospace';x.fillStyle='#8c7340';x.fillText('SIMULATED',w-6,h-6);x.textAlign='left'}
+/* ===================== UI (v3) ===================== */
+const SL=[];const dp=st=>st<0.01?3:st<0.1?2:st<1?1:0;
+const outv=(v,st,u)=>`${fmt(v,dp(st))}${u?`<small>${u}</small>`:''}`;
+function slider(host,key,label,min,max,step,unit,getS,setS){const id='s_'+key;host.insertAdjacentHTML('beforeend',`<div class="sl"><label for="${id}"><span>${label}</span><output id="o_${key}">${outv(getS(),step,unit)}</output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${getS()}"></div>`);SL.push({id,key,get:getS,set:setS,unit,step})}
+function bindSliders(){for(const s of SL){const el=$(s.id);if(!el||el.dataset.b)continue;el.dataset.b=1;el.addEventListener('input',()=>{s.set(parseFloat(el.value));$('o_'+s.key).innerHTML=outv(parseFloat(el.value),s.step,s.unit);changed()})}}
+function syncSliders(pre){for(const s of SL){if(pre&&!s.key.startsWith(pre))continue;const el=$(s.id);if(!el||document.activeElement===el)continue;el.value=s.get();$('o_'+s.key).innerHTML=outv(s.get(),s.step,s.unit)}}
+const syncKeys=pre=>syncSliders(pre);
+const segOn=(id,attr,val)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===String(val)));
+const niceStep=r=>{const p=10**Math.floor(Math.log10(r));const m=r/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p};
+
+/* ---------- devices ---------- */
+const DEVNOTE={
+ prop:'Design targets for the proposed temple wearable: 32-element 2 MHz phased array, 60 Vpp, 10 kHz PRF.',
+ tiny:'<b>TinyProbe</b> (Vostrikov et al., IEEE TUFFC 2025). Published: 32 elements, 2.25 MHz, ±32 V, Doppler PRF up to 1.4 kHz. Not published: sensitivity, insertion loss, capacitance, so simulator assumptions fill them.',
+ wpro:'<b>WULPUS PRO</b> (arXiv 2607.12137). Published: 16 elements, one receive channel, 30 V. It has no Doppler mode; the spectrum shown is a hypothetical extension.',
+ ucsd:'<b>UCSD transcranial patch</b> (Zhou et al., Nature 2024). 16×16 2 MHz array driven by a cabled commercial scanner; simulated here as one 16-element row.',
+ tcd:'<b>Conventional TCD probe</b>: generic 2 MHz single element. Manufacturer specifications vary and are not loaded.',
+ bfly:'<b>Handheld ultrasound-on-chip</b> (Butterfly). Most acoustic parameters are undisclosed, so assumptions dominate.'};
+const DEVS=['prop','tiny','wpro','ucsd','tcd','bfly'];
+const devName=id=>id==='prop'?'Proposed temple wearable':(PLAT.find(p=>p.id===id)||{}).n;
+function loadDevice(id){S.dev=id;Object.assign(S,PROF.p2.set);if(id!=='prop'){const p=PLAT.find(q=>q.id===id);if(p&&p.load)Object.assign(S,p.load)}S.zoom=1;if(S.tgt==='sta')S.tgt='mca';syncSliders();$('devSel').value=id;autoAim()}
+function autoAim(){const key=S.tgt,F=frame(),st0=S.steer;let best=null;for(let a=-40;a<=40;a+=0.25){S.steer=a-S.tilt;const tr=trace(S.tilt+S.steer,S.f);const h=hit(key,tr,F,S.f);if(h&&(!best||h.dist<best.d))best={a:S.steer,d:h.dist,ind:h.ind}}
+ if(best){S.steer=clamp(best.a,-40,40);S.gate=Math.round(best.ind*2)/2}else S.steer=st0;syncSliders();changed()}
+
+/* ---------- scan: anatomy ---------- */
+function anatView(w,h){const span=104;const cx=44,cy=S.yp*0.3;const sc=Math.min(w/span,h/(span*0.8));const mir=S.side==='R';
+ const X=p=>{const xx=(p[0]-cx)*sc;return mir?w/2-xx:w/2+xx},Y=p=>h/2-(p[1]-cy)*sc;const inv=(px,py)=>[(mir?w/2-px:px-w/2)/sc+cx,(h/2-py)/sc+cy];return{sc,X,Y,inv,mir}}
+const ANB={key:'',c:null};
+function anatBg(w,h,V){const dpr=Math.min(devicePixelRatio||1,2);const key=[w,h,dpr,S.side,S.yp,S.el,S.pitch,JSON.stringify(S.th)].join('|');if(ANB.key===key)return ANB.c;
+ const Wd=Math.round(w*dpr),Hd=Math.round(h*dpr);const c=ANB.c&&ANB.c.width===Wd&&ANB.c.height===Hd?ANB.c:document.createElement('canvas');c.width=Wd;c.height=Hd;const x=c.getContext('2d');const im=x.createImageData(Wd,Hd);const d=im.data;
+ const L=layers();const B={};for(const l of L)B[l.key]=[l.d0,l.d1];const bs=B.brain[0];const F=frame();const ang0=Math.atan2(F.P[1],F.P[0]-HR0);const ap=Math.max(S.el*S.pitch,8)/2+3;
+ const hash=i=>{i=Math.imul(i^0x9e3779b9,0x85ebca6b);i^=i>>>13;i=Math.imul(i,0xc2b2ae35);i^=i>>>16;return(i>>>0)/4294967296};
+ const NA=4096,SD=new Float32Array(NA),r0=rng(77),p1=r0()*6.28,p2=r0()*6.28,p3=r0()*6.28;for(let i=0;i<NA;i++){const a=i/NA*6.2832;SD[i]=10+4*Math.sin(3*a+p1)+3*Math.sin(7*a+p2)+2*Math.sin(15*a+p3)}
+ const rs=HR0-bs;const K=Math.round(6.2832*rs/11);const spc=6.2832*rs/K;
+ const segD=(px,py,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1];const t=clamp(((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)};
+ const syA=VES.mca.a,syB=[bs-0.5,5.8];
+ for(let py=0;py<Hd;py++)for(let px=0;px<Wd;px++){const m=V.inv(px/dpr,py/dpr);let mx=m[0];const my=m[1];const contra=mx>HR0;if(contra)mx=2*HR0-mx;const dx=mx-HR0,r=Math.hypot(dx,my),dd=HR0-r;let v;
+  const gr=hash((Math.floor(mx*2.2)*92821)^(Math.floor(my*2.2)*68917))-0.5,fn=hash(px*7919+py*104729)-0.5;
+  if(dd<0)v=0.012+0.012*fn;
+  else if(dd<B.gel[1]){let da=Math.atan2(my,dx)-ang0;da=Math.atan2(Math.sin(da),Math.cos(da));v=(!contra&&Math.abs(da)*r<ap)?0.1:0.012+0.012*fn}
+  else if(dd<B.skin[1])v=0.6;
+  else if(dd<B.fat[1])v=0.86;
+  else if(dd<B.fascia[1])v=0.28;
+  else if(dd<B.muscle[1]){const a=Math.atan2(my,dx);v=0.34+0.045*Math.sin(a*r*2.6+dd*0.9)}
+  else if(dd<B.bone[1]){const t=(dd-B.bone[0])/(B.bone[1]-B.bone[0]);v=(t<0.26||t>0.76)?0.045:0.5+0.5*gr}
+  else if(dd<B.dura[1])v=0.15;
+  else if(dd<B.csf[1])v=0.09;
+  else{const db_=dd-bs,a=Math.atan2(my,dx);const ai=((a/6.2832)%1+1)%1;const sdep=SD[(ai*NA)|0];
+   const ph0=a*K+0.9*Math.sin(a*9+1)+0.6*Math.sin(a*23);const si=Math.floor(ph0/6.2832+0.5);const h1=hash(si*7+1),h2=hash(si*13+5),h3=hash(si*31+9);const ph=ph0+(h3-0.5)*0.35*db_+0.25*Math.sin(db_*0.5+si);const q=((ph/6.2832)%1+1)%1;const latd=Math.min(q,1-q)*spc;const sdp=sdep*(0.45+0.85*h1);
+   if(db_<sdp&&latd<(0.3+0.35*h2)*(1-db_/sdp)+0.15)v=0.09;
+   else{const dist=db_<sdp?Math.min(db_,latd):Math.hypot(db_-sdp,latd);v=dist<2.6?0.43:0.64}
+   if(segD(mx,my,syA,syB)<2.2)v=0.09;else if(segD(mx,my,syA,syB)<5.2&&v>0.5)v=0.43;
+   const ce=((m[0]-78)/(13.5+2*Math.cos(Math.atan2(my+2,m[0]-78)*5)))**2+((my+2)/8.5)**2;if(ce<1)v=0.09;
+   const mb=((mx-78)/11)**2+((my+24)/9)**2;if(mb<1)v=0.5-0.06*(mb<0.3?1:0);else if(mb<1.12)v=0.09;
+   if(Math.hypot(mx-78,my+27.5)<1)v=0.09;if(Math.hypot(mx-78,my+13)<2.6)v=0.09;
+   if(HR0-mx<0.7&&my>9)v=0.08}
+  v=clamp(v*(1+0.06*gr)+0.028*fn,0,1)*(1-0.1*clamp(dd/HR0,0,1));const g=255*v;const o=(py*Wd+px)*4;d[o]=g;d[o+1]=g;d[o+2]=g*1.02+1;d[o+3]=255}
+ x.putImageData(im,0,0);ANB.key=key;ANB.c=c;return c}
+const WILLIS=[[[64,1.5],[73,20]],[[73,20],[78,21]],[[78,21],[77.6,46]],[[63,-6],[70.5,-11]],[[78,-13],[71,-11]],[[64,1.5],[36,5]],[[71,-11],[57,-22]],[[57,-22],[48,-33]],[[63,-6],[64,1.5]]];
+function drawAnat(){const {x,w,h}=cv('anat');const V=anatView(w,h);x.drawImage(anatBg(w,h,V),0,0,w,h);const {X,Y,sc,mir}=V;const b=CUR.b,F=b.F;
+ // circle of Willis: contralateral and context branches, then the named vessels
+ x.lineCap='round';
+ for(const [a,c] of WILLIS){const A2=[2*HR0-a[0],a[1]],C2=[2*HR0-c[0],c[1]];x.strokeStyle='rgba(196,70,60,0.55)';x.lineWidth=Math.max(1.5,2*sc*0.8);x.beginPath();x.moveTo(X(A2),Y(A2));x.lineTo(X(C2),Y(C2));x.stroke()}
+ for(const [a,c] of WILLIS){x.strokeStyle='rgba(196,70,60,0.7)';x.lineWidth=Math.max(1.5,2*sc*0.8);x.beginPath();x.moveTo(X(a),Y(a));x.lineTo(X(c),Y(c));x.stroke()}
+ x.fillStyle='rgba(196,70,60,0.8)';x.beginPath();x.arc(X([78,-13]),Y([78,-13]),Math.max(2,1.6*sc),0,6.2832);x.fill();
+ x.fillStyle='rgba(196,70,60,0.75)';x.beginPath();x.arc(X(VES.sta.p),Y(VES.sta.p),Math.max(1.5,S.ves.sta.d/2*sc),0,6.2832);x.fill();
+ for(const kk of ['mca','aca','pca','tica']){const G=vesselGeom(kk);const sel=kk===S.tgt;x.strokeStyle=sel?'#ff5a4e':'#c4463c';x.lineWidth=Math.max(2,G.d*sc);x.beginPath();x.moveTo(X(G.a),Y(G.a));x.lineTo(X(G.b),Y(G.b));x.stroke()}
+ x.font='12px Geist, sans-serif';const lbl={mca:[44,8.5],aca:[72,24],pca:[60,-27],tica:[58,-9]};
+ for(const [kk,p] of Object.entries(lbl)){const sel=kk===S.tgt;x.fillStyle=sel?'#ffffff':'#b9bec3';x.font=(sel?'600 13px':'12px')+' Geist, sans-serif';const t=VES[kk].s;const tw=x.measureText(t).width;x.fillText(t,X(p)-(mir?tw:0),Y(p))}
+ // beam
+ const tr=b.tr;const pts=tr.segs.map(s=>({A:toG(F,s.u0,s.v0),B:toG(F,s.u1,s.v1),s}));
+ for(const {A,B,s} of pts){const w0=beamW(S.f,s.u0)/2,w1=beamW(S.f,s.u1)/2;const dir=[B[0]-A[0],B[1]-A[1]],dl=Math.hypot(...dir)||1;const nx=-dir[1]/dl,ny=dir[0]/dl;
+  const l0=clamp(1-s.lossIn/40,0.1,1),l1=clamp(1-s.lossOut/40,0.1,1);const gr=x.createLinearGradient(X(A),Y(A),X(B),Y(B));gr.addColorStop(0,`rgba(76,195,217,${0.32*l0})`);gr.addColorStop(1,`rgba(76,195,217,${0.32*l1})`);x.fillStyle=gr;x.beginPath();
+  x.moveTo(X([A[0]+nx*w0,A[1]+ny*w0]),Y([A[0]+nx*w0,A[1]+ny*w0]));x.lineTo(X([B[0]+nx*w1,B[1]+ny*w1]),Y([B[0]+nx*w1,B[1]+ny*w1]));x.lineTo(X([B[0]-nx*w1,B[1]-ny*w1]),Y([B[0]-nx*w1,B[1]-ny*w1]));x.lineTo(X([A[0]-nx*w0,A[1]-ny*w0]),Y([A[0]-nx*w0,A[1]-ny*w0]));x.fill()}
+ x.strokeStyle='rgba(140,225,240,0.75)';x.lineWidth=1;x.beginPath();pts.forEach((p,i)=>{if(!i)x.moveTo(X(p.A),Y(p.A));x.lineTo(X(p.B),Y(p.B))});x.stroke();
+ if(tr.tir){const lp=pts[pts.length-1];x.fillStyle='#ff6b62';x.font='600 13px Geist, sans-serif';x.fillText('Total internal reflection at the bone',X(lp.B)+(mir?-230:8),Y(lp.B))}
+ if(!reduce&&pts.length){const total=tr.segs[tr.segs.length-1].t1;const tt=(anim%1)*Math.min(total,2*S.gate/C0*1e3*1.2);const s=tr.segs.find(q=>tt<=q.t1)||tr.segs[tr.segs.length-1];const fr=clamp((tt-s.t0)/(s.t1-s.t0),0,1);const p=toG(F,s.u0+(s.u1-s.u0)*fr,s.v0+(s.v1-s.v0)*fr);x.fillStyle='#e3a33f';x.beginPath();x.arc(X(p),Y(p),2.6,0,6.2832);x.fill()}
+ const g0=atInd(tr,S.gate-S.sv/2),g1=atInd(tr,S.gate+S.sv/2);if(g0&&g1){x.strokeStyle='#5cc98a';x.lineWidth=2;for(const g of[g0,g1]){const s=g.seg;const dd=[Math.cos(s.th*Math.PI/180),Math.sin(s.th*Math.PI/180)];const n=[-dd[1],dd[0]];const ww=Math.max(beamW(S.f,g.u)/2+1.2,1.5);const a=toG(F,g.u+n[0]*ww,g.v+n[1]*ww),c=toG(F,g.u-n[0]*ww,g.v-n[1]*ww);x.beginPath();x.moveTo(X(a),Y(a));x.lineTo(X(c),Y(c));x.stroke()}
+  x.fillStyle='#5cc98a';x.font='500 12px "Geist Mono", monospace';const gp=toG(F,g1.u,g1.v);const t=fmt(S.gate,1)+' mm';x.fillText(t,X(gp)+(mir?-x.measureText(t).width-8:8),Y(gp)+14)}
+ // probe
+ const ang=S.tilt*Math.PI/180;const pn=[F.n[0]*Math.cos(ang)-F.n[1]*Math.sin(ang),F.n[0]*Math.sin(ang)+F.n[1]*Math.cos(ang)];const pt=[-pn[1],pn[0]];const ap=Math.max(S.el*S.pitch,4)/2,P=F.P;const q=(u,v)=>[P[0]+u*pn[0]+v*pt[0],P[1]+u*pn[1]+v*pt[1]];
+ const poly=(arr,fill,stroke)=>{x.beginPath();arr.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=1;x.stroke()}};
+ poly([q(-0.2,-ap-1.2),q(-0.2,ap+1.2),q(-8,ap+1.6),q(-8,-ap-1.6)],'#202327','#565b61');poly([q(0,-ap),q(0,ap),q(-0.9,ap),q(-0.9,-ap)],'#e3a33f');
+ x.strokeStyle='#3a3e43';x.lineWidth=Math.max(2,1.6*sc);x.beginPath();x.moveTo(X(q(-8,0)),Y(q(-8,0)));x.lineTo(X(q(-14,-3)),Y(q(-14,-3)));x.stroke();
+ // labels and scale
+ x.fillStyle='#6d7378';x.font='500 11px "Geist Mono", monospace';x.fillText('A',w/2-4,14);x.fillText(mir?'R':'L',mir?w-16:8,h/2);
+ x.fillStyle='#cfd3d6';x.fillRect(10,h-14,10*sc,1.5);x.font='11px "Geist Mono", monospace';x.fillText('10 mm',14+10*sc,h-10);
+ x.fillStyle='#8c7340';x.textAlign='right';x.font='10px "Geist Mono", monospace';x.fillText('SIMULATED',w-6,h-6);x.textAlign='left'}
+
+/* ---------- scan: monitor ---------- */
+let MON='pw';const MONS=[['pw','Doppler'],['b','B-mode'],['color','Color'],['m','M-mode'],['a','A-line']];
+function modeSupport(m){return{sup:m==='b'?S.el>=8:S.el>=16&&S.rx>=16}}
+const monNeed=m=>m==='b'?8:m==='color'?16:0;
+function specImg(D){if(D.img)return D.img;const nf=D.nf,cols=D.cols;D.bf=D.dir>0?0.22:0.78;const c=document.createElement('canvas');c.width=cols;c.height=nf;const x=c.getContext('2d');const im=x.createImageData(cols,nf);const lo=D.nfl+4,top=Math.max(D.peak,lo+12),DR=top-lo;
+ for(let r=0;r<nf;r++){const fd=D.prf*((1-D.bf)-(r+0.5)/nf);const bin=((Math.floor(fd/D.prf*nf)+nf/2)%nf+nf)%nf;for(let ci=0;ci<cols;ci++){const v=clamp((D.P[ci][bin]-lo)/DR,0,1);const g=255*v**0.8;const o=(r*cols+ci)*4;im.data[o]=g;im.data[o+1]=g;im.data[o+2]=Math.min(255,g*1.06+3);im.data[o+3]=255}}
+ x.putImageData(im,0,0);D.img=c;return c}
+function drawSpec2(t){const D=DOP||simDoppler();const {x,w,h}=cv('mon');x.fillStyle='#000';x.fillRect(0,0,w,h);const pad={l:10,r:54,t:30,b:22};const W=w-pad.l-pad.r,H=h-pad.t-pad.b;
+ const img=specImg(D);x.imageSmoothingEnabled=true;x.drawImage(img,pad.l,pad.t,W,H);const tspan=D.cols*D.hop/D.prf;
+ const sp=reduce?W:((t/1000/tspan)%1)*W,gap=Math.max(10,W*0.025);if(!reduce){x.fillStyle='#000';x.fillRect(pad.l+sp,pad.t,Math.min(gap,W-sp),H)}
+ const yOf=fd=>pad.t+H*((1-D.bf)-fd/D.prf);
+ x.strokeStyle='rgba(110,150,230,.85)';x.lineWidth=1;x.beginPath();x.moveTo(pad.l,yOf(0));x.lineTo(pad.l+W,yOf(0));x.stroke();
+ const ok=CUR.b.h&&CUR.b.h.fill>0.01&&D.snrM>3;
+ if(ok){x.strokeStyle='#efd36b';x.lineWidth=1.3;x.beginPath();let pen=false;for(let ci=0;ci<D.cols;ci++){const xx=pad.l+(ci+0.5)/D.cols*W;if(!reduce&&xx>=pad.l+sp-1&&xx<=pad.l+sp+gap){pen=false;continue}let fe=D.env[ci];const hi=D.prf*(1-D.bf),lo=-D.prf*D.bf;if(fe>hi)fe-=D.prf;if(fe<lo)fe+=D.prf;const y=yOf(fe);if(pen)x.lineTo(xx,y);else{x.moveTo(xx,y);pen=true}}x.stroke()}
+ const v1=D.fToV(1)/D.corr;const vmax=D.prf*(1-D.bf)*v1,vmin=-D.prf*D.bf*v1;const st=niceStep((vmax-vmin)/6);x.font='11px "Geist Mono", monospace';x.fillStyle='#9aa0a6';x.strokeStyle='#5a5f65';
+ for(let v=Math.ceil(vmin/st)*st;v<=vmax+1e-9;v+=st){const y=yOf(v/v1);x.beginPath();x.moveTo(pad.l+W,y);x.lineTo(pad.l+W+5,y);x.stroke();if(y>pad.t+6&&y<pad.t+H-2)x.fillText(fmt(v,0),pad.l+W+8,y+4)}
+ x.fillText('cm/s',pad.l+W+8,pad.t-8);for(let s=1;s<tspan;s++){const xx=pad.l+s/tspan*W;x.beginPath();x.moveTo(xx,pad.t+H);x.lineTo(xx,pad.t+H+5);x.stroke()}x.fillText('1 s / div',pad.l,h-6);
+ x.fillStyle='#c9cdd1';x.font='12px "Geist Mono", monospace';x.fillText(w<620?`${VES[S.tgt].s} ${S.side}  ${fmt(S.gate,0)} mm  ${fmt(S.f,1)} MHz  PRF ${fmt(S.prf/1e3,1)}k`:`${VES[S.tgt].s} ${S.side}   DEPTH ${fmt(S.gate,0)} mm   SV ${fmt(S.sv,0)} mm   ${fmt(S.f,2)} MHz   PRF ${fmt(S.prf/1e3,1)} kHz   ${S.vpp} Vpp`,pad.l,19);
+ if(D.alias&&ok){x.fillStyle='#ff6b62';x.font='600 12px "Geist Mono", monospace';x.fillText('ALIASING',pad.l+6,pad.t+16)}
+ if(!ok){x.fillStyle='#9aa0a6';x.font='14px Geist, sans-serif';x.textAlign='center';x.fillText(CUR.b.h&&CUR.b.h.fill>0.01?'Flow is below the noise floor':'No flow in the sample gate',pad.l+W/2,pad.t+H/2-24);x.textAlign='left'}
+ x.fillStyle='#8c7340';x.textAlign='right';x.font='10px "Geist Mono", monospace';x.fillText('SIMULATED',pad.l+W-4,w<620?h-6:19);x.textAlign='left'}
+function drawA(){const b=CUR.b,f=S.f;const depth=Math.min(Math.max(S.gate*1.4,20),120);const hv=b.h&&b.h.fill>0?{t0:(b.h.tus-S.ves[S.tgt].d/2/C0*1e3),t1:(b.h.tus+S.ves[S.tgt].d/2/C0*1e3),wall:b.vecho*idb(30)}:null;const A=aLine(f,depth,{vessel:hv});const env=envelope(A.x,A.fs,f);const y=[],xs=[];for(let i=0;i<A.N;i++){xs.push(indOfTime(i/A.fs*1e6/2));y.push(db(env[i]))}
+ plot('mon',[{x:xs,y,c:'#5cc98a'}],{bg:'#000',xmin:0,xmax:depth,ymin:db(A.vn)-10,ymax:db(S.vpp/2*idb(S.ass.il))+5,xl:'depth (mm)',yl:'echo envelope at the LNA (dBV)',marks:[{y:db(A.vn)+6,t:'detection threshold',c:'#6d7378'},{x:S.gate,t:'gate',c:'#5cc98a'}]})}
+function drawMonitor(){const n=monNeed(MON);if(n&&!modeSupport(MON==='b'?'b':'c').sup){const {x,w,h}=cv('mon');x.fillStyle='#000';x.fillRect(0,0,w,h);x.textAlign='center';x.fillStyle='#ededed';x.font='600 16px Geist, sans-serif';x.fillText((MON==='b'?'B-mode':'Color Doppler')+' is not possible with this device',w/2,h/2-10);x.fillStyle='#9aa0a6';x.font='14px Geist, sans-serif';x.fillText(MON==='b'?`Needs an array of at least 8 elements. Current: ${S.el} element${S.el>1?'s':''}.`:`Needs at least 16 elements and 16 parallel receive channels. Current: ${S.el} elements, ${S.rx} receive.`,w/2,h/2+16);x.textAlign='left';return}
+ if(MON==='pw')drawSpec2(performance.now());else if(MON==='a')drawA();else if(MON==='m')drawM('mon');else{drawB('mon',MON);if(MON==='b'&&S.rx<8){const {x,w}=cv('mon');x.fillStyle='#c9cdd1';x.font='12px "Geist Mono", monospace';x.textAlign='right';x.fillText(`synthetic aperture: ${S.rx} receive channel${S.rx>1?'s':''}, ${S.el} transmit events per frame`,w-10,18);x.textAlign='left'}}}
+function renderMonRo(){const D=DOP||simDoppler();const ok=CUR.b.h&&CUR.b.h.fill>0.01&&D.snrM>6&&D.snrM<80&&isFinite(D.psv)&&!D.alias;const f=(v,d)=>ok&&isFinite(v)?fmt(v,d):'—';const pi=(D.psv-D.edv)/D.mfv,ri=(D.psv-D.edv)/D.psv;
+ $('monRo').innerHTML=[['Peak systolic',f(D.psv,0),'cm/s',4],['End diastolic',f(D.edv,0),'cm/s',4],['Mean',f(D.mfv,0),'cm/s',4],['Pulsatility index',f(pi,2),'',4],['Resistance index',f(ri,2),'',4],['Heart rate',f(D.hr,0),'bpm',4],['Measured SNR',D.snrM<80&&!D.alias?fmt(D.snrM,0):'—','dB',4]]
+  .map(([n,v,u,c])=>`<div><span>${n}</span><b>${n==='Peak systolic'&&D.alias&&CUR.b.h&&CUR.b.h.fill>0.01?'<span class="bad-t" style="font-size:15px">aliased</span>':v}${u&&v!=='—'?`<small>${u}</small>`:''}</b></div>`).join('')}
+function verdict(b){if(b.tir)return['bad','No transmission','The beam meets the bone beyond the critical angle.'];if(!b.h||b.h.fill<0.01)return['bad','Target not in the beam','Steer, move the probe, or press Auto-aim.'];
+ const d=b.snrD,al=b.nyqV<S.ves[S.tgt].psv*Math.abs(b.h.cosT);if(d<6)return['bad','Below detection',`Doppler SNR ${fmt(d,0)} dB. Raise TX voltage or cycles, or try another window.`];if(al)return['warn','Signal found, but it aliases',`Peak flow exceeds the Nyquist limit of ${fmt(b.nyqV,0)} cm/s. Raise the PRF.`];if(d<15)return['warn','Marginal signal',`Doppler SNR ${fmt(d,0)} dB. Usable, but noisy.`];return['ok','Usable signal',`Doppler SNR ${fmt(d,0)} dB with no aliasing.`]}
+function renderScan(){const b=CUR.b;const [cl,t,s]=verdict(b);$('verdict').className='verdict '+cl;$('verdict').querySelector('span').textContent=t;$('vsub').textContent=s;
+ const l=lam(1540,S.f);const D=Math.max(S.el*S.pitch,0.1);const latw=beamW(S.f,b.ind);
+ const R=[['Doppler SNR',fmt(b.snrD,1),'dB',4,b.snrD<6?'bad-t':b.snrD<15?'warn-t':''],['Gate depth',fmt(S.gate,1),'mm',4,''],['Skull loss, two-way',fmt(2*b.loss1,1),'dB',4,''],['Nyquist velocity',fmt(b.nyqV,0),'cm/s',4,b.nyqV<S.ves[S.tgt].psv?'warn-t':''],['Doppler angle',b.h?fmt(b.h.theta,0):'—','°',4,''],['Beam width at gate',fmt(latw,1),'mm',4,'']];
+ $('ro').innerHTML=R.map(r=>`<div><span>${r[0]}${k(r[3])}</span><b class="${r[4]}">${r[1]}<small>${r[2]}</small></b></div>`).join('');
+ const R2=[['Wavelength',fmt(l,2)+' mm',4],['Axial resolution',fmt(S.ncyc*l/2,2)+' mm',4],['Max PRF at this depth',fmt(b.prfMax/1e3,1)+' kHz',4],['Blood echo at LNA',fmt(b.vecho*1e6,2)+' µV',5],['Receiver noise',fmt(b.vn*1e6,2)+' µV',4],['Aberration loss',fmt(2*b.aber1,1)+' dB',5]];
+ $('ro2').innerHTML=R2.map(r=>`<dt>${r[0]}${k(r[2])}</dt><dd>${r[1]}</dd>`).join('');
+ $('layerTxt').textContent=`skin ${fmt(S.th.skin+S.th.fat,1)} · muscle ${fmt(S.th.fascia+S.th.muscle,1)} · bone ${fmt(S.th.bone,1)} mm`;segOn('tgtSeg','t',S.tgt);segOn('winSeg','w',S.win);segOn('sideSeg','s',S.side);segOn('monSeg','m',MON);$('devSel').value=S.dev;$('devNote').innerHTML=DEVNOTE[S.dev]||'';
+ $('monInfo').textContent=`${devName(S.dev)} · ${S.el} el × ${fmt(S.pitch,3)} mm · ${S.rx} RX`;
+ drawAnat();drawMonitor();renderMonRo()}
+function buildScan(){
+ $('devSel').innerHTML=DEVS.map(id=>`<option value="${id}">${devName(id)}</option>`).join('');$('devSel').onchange=e=>loadDevice(e.target.value);
+ $('tgtSeg').innerHTML=['mca','aca','pca','tica'].map(kk=>`<button data-t="${kk}" title="${VES[kk].n}">${VES[kk].s}</button>`).join('');
+ $('tgtSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tgt=b.dataset.t;syncSliders();autoAim()};
+ $('winSeg').innerHTML=[['good','Good'],['avg','Average'],['poor','Poor'],['none','None']].map(([kk,n])=>`<button data-w="${kk}">${n}</button>`).join('');
+ $('winSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const W={good:[2,0.8],avg:[3,1],poor:[4.5,1.4],none:[6.5,2.2]}[b.dataset.w];S.win=b.dataset.w;S.th.bone=W[0];S.boneMul=W[1];syncSliders();changed()};
+ $('sideSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.side=b.dataset.s;changed()};
+ $('aim').onclick=autoAim;$('reset').onclick=()=>loadDevice(S.dev);
+ $('monSeg').innerHTML=MONS.map(([kk,n])=>`<button data-m="${kk}">${n}</button>`).join('');$('monSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;MON=b.dataset.m;segOn('monSeg','m',MON);drawMonitor()};
+ const A=$('ctlAcq');
+ slider(A,'f','Frequency',1,10,0.05,'MHz',()=>S.f,v=>S.f=v);
+ slider(A,'vpp','TX voltage',5,200,1,'Vpp',()=>S.vpp,v=>S.vpp=v);
+ slider(A,'prf','PRF',0.2,20,0.05,'kHz',()=>S.prf/1000,v=>S.prf=Math.round(v*1000));
+ slider(A,'gate','Gate depth',5,100,0.5,'mm',()=>S.gate,v=>S.gate=v);
+ slider(A,'sv','Sample volume',1,15,0.5,'mm',()=>S.sv,v=>S.sv=v);
+ slider(A,'steer','Steering',-40,40,0.5,'°',()=>S.steer,v=>S.steer=v);
+ slider(A,'ncyc','Cycles per pulse',1,20,1,'',()=>S.ncyc,v=>S.ncyc=v);
+ const N=$('ctlAnat');
+ slider(N,'th_bone','Bone thickness',1,8,0.1,'mm',()=>S.th.bone,v=>{S.th.bone=v;S.win='custom'});
+ slider(N,'sigt','Bone irregularity',0,0.8,0.02,'mm',()=>S.ass.sigt,v=>S.ass.sigt=v);
+ slider(N,'th_muscle','Temporalis muscle',1,15,0.1,'mm',()=>S.th.muscle,v=>S.th.muscle=v);
+ slider(N,'th_fat','Subcutaneous fat',0.5,8,0.1,'mm',()=>S.th.fat,v=>S.th.fat=v);
+ slider(N,'yp','Probe position (anterior +)',-20,20,0.5,'mm',()=>S.yp,v=>S.yp=v);
+ slider(N,'tilt','Probe tilt',-30,30,0.5,'°',()=>S.tilt,v=>S.tilt=v);
+ slider(N,'psv','Peak systolic velocity',10,250,1,'cm/s',()=>S.ves[S.tgt].psv,v=>{S.ves[S.tgt].psv=v;if(S.ves[S.tgt].edv>v)S.ves[S.tgt].edv=v});
+ slider(N,'edv','End-diastolic velocity',0,150,1,'cm/s',()=>S.ves[S.tgt].edv,v=>S.ves[S.tgt].edv=Math.min(v,S.ves[S.tgt].psv));
+ slider(N,'hr','Heart rate',40,160,1,'bpm',()=>S.hr,v=>S.hr=v);
+ const H=$('ctlHw');
+ slider(H,'el','Elements',1,256,1,'',()=>S.el,v=>S.el=v);
+ slider(H,'rx','Receive channels',1,256,1,'',()=>S.rx,v=>S.rx=v);
+ slider(H,'pitch','Pitch',0.1,15,0.005,'mm',()=>S.pitch,v=>S.pitch=v);
+ slider(H,'elev','Elevation height',1,20,0.5,'mm',()=>S.elev,v=>S.elev=v);
+ slider(H,'en','LNA input noise',0.5,8,0.1,'nV/√Hz',()=>S.en,v=>S.en=v);
+ slider(H,'nfft','FFT length',32,1024,32,'pts',()=>S.nfft,v=>{S.nfft=2**Math.round(Math.log2(v))});
+ slider(H,'wallv','Wall filter',1,20,0.5,'cm/s',()=>S.wallv??6,v=>S.wallv=v);
+ slider(H,'sens','TX sensitivity (assumed)',0.5,30,0.5,'kPa/V',()=>S.ass.sens,v=>S.ass.sens=v);
+ slider(H,'il','Insertion loss (assumed)',-60,-10,1,'dB',()=>S.ass.il,v=>S.ass.il=v)}
+
+/* ---------- transducer ---------- */
+function renderTL(){const M=tlModel();const T=S.tl;const B=tlBeam();
+ $('tlMat').innerHTML=Object.entries(MAT).map(([kk,m])=>`<button data-mat="${kk}" class="${kk===T.mat?'on':''}">${m.n}</button>`).join('');
+ document.querySelectorAll('#ctlTL .thk').forEach(e=>e.style.display=M.flex?'none':'');document.querySelectorAll('#ctlTL .flx').forEach(e=>e.style.display=M.flex?'':'none');
+ const W=[];const wt=T.w/T.t;
+ if(M.flex)W.push(`${MAT[T.mat].n}: coupling and Q are typical assumed values; a real device needs finite-element modelling and measurement.`);
+ if(T.N>1&&M.pitch>M.lam/2*1.01)W.push(`Pitch ${fmt(M.pitch,3)} mm is above λ/2 (${fmt(M.lam/2,3)} mm): grating lobes appear when steering beyond ±${fmt(Math.asin(Math.min(1,M.lam/M.pitch-1))*180/Math.PI,0)}°.`);
+ else if(!M.flex&&T.N>1&&wt>0.6&&wt<10)W.push(`Width/thickness = ${fmt(wt,2)}: lateral modes couple into the thickness mode (keep below 0.6 or above 10).`);
+ else if(T.mat==='pvdf'&&T.t>0.11)W.push('PVDF films are rarely thicker than ~110 µm, so PVDF suits receive-only or >10 MHz use.');
+ $('tlWarn').innerHTML=W.slice(0,2).map(s=>`<p class="note" style="margin:0 0 6px">${esc(s)}</p>`).join('');
+ const cls=M.flex?5:4;
+ $('tlRo').innerHTML=[['Centre frequency',fmt(M.fc/1e6,2),'MHz',4],['Bandwidth −6 dB',fmt(M.bw*100,0),'%',4],['Pulse length',fmt(M.plen*1e6,2),'µs',4],['TX sensitivity',fmt(cAbs(M.rc.pV)/1e3,1),'kPa/V',cls],['RX sensitivity',fmt(cAbs(M.rc.Mr)*1e6,1),'µV/Pa',cls],['Insertion loss',fmt(db(cAbs(M.rc.pe)),1),'dB',cls]]
+  .map(r=>`<div><span>${r[0]}${k(r[3])}</span><b>${r[1]}<small>${r[2]}</small></b></div>`).join('');
+ const st=Math.asin(Math.min(1,Math.max(-1,M.lam/M.pitch-1)))*180/Math.PI;const D=T.N*M.pitch;
+ $('tlRo2').innerHTML=[['Element capacitance C0',fmtE(M.C0,'F'),4],['Resonance / antiresonance (air)',fmt(M.fr/1e6,2)+' / '+fmt(M.fa/1e6,2)+' MHz',4],['Effective coupling k_eff',fmt(M.keff,2),cls],['|Z| at f₀',fmt(cAbs(M.r0.ZE),0)+' Ω, '+fmt(cArg(M.r0.ZE)*180/Math.PI,0)+'°',4],['Optimum matching layer',M.flex?'n/a':fmt(M.zOpt,1)+' MRayl',4],['Aperture',fmt(D,2)+' mm ('+T.N+' × '+fmt(M.pitch,3)+')',4],['Grating-free steering',T.N>1?'±'+fmt(st,0)+'°':'n/a',4],['Near field',fmt(D*D/(4*M.lam),1)+' mm',4]]
+  .map(r=>`<dt>${r[0]}${k(r[2])}</dt><dd>${r[1]}</dd>`).join('');
+ const fzmin=M.fz[0],fzmax=M.fz[M.fz.length-1];
+ plot('c_tlz',[{x:M.fz,y:M.za,c:'#5d6a73'},{x:M.fz,y:M.zb,c:'#a28cf0',dash:[4,3]},{x:M.fz,y:M.zl,c:'#4cc3d9',lw:1.6}],{xmin:fzmin,xmax:fzmax,xl:'MHz',marks:[{x:M.fr/1e6,t:'fr',c:'#6d7378'},{x:M.fa/1e6,t:'fa',c:'#6d7378'}]});
+ const nm=a=>{const m=Math.max(...a);return a.map(v=>v-m)};plot('c_tlf',[{x:M.hx,y:nm(M.htx),c:'#e3a33f'},{x:M.hx,y:nm(M.hrx),c:'#5cc98a'},{x:M.hx,y:nm(M.hpe),c:'#a28cf0',lw:1.8}],{xmin:0,xmax:M.hx[M.hx.length-1],ymin:-40,ymax:2,xl:'MHz',marks:[{y:-6,t:'−6 dB',c:'#6d7378'}]});
+ const tw=Math.min(M.tt.length,Math.round((T.ncyc+14)/M.f0*M.fsr));const tts=M.tt.slice(0,tw);
+ plot('c_tle',[{x:tts,y:M.env.slice(0,tw).map(v=>v*1e3),c:'#3a4148'},{x:tts,y:M.et.slice(0,tw).map(v=>v*1e3),c:'#5cc98a',lw:1.4}],{xmin:0,xmax:tts[tts.length-1],sym:true,xl:'µs'});
+ plot('c_tlb',[{x:B.xs,y:B.a2,c:'#a28cf0'},{x:B.xs,y:B.a1,c:'#4cc3d9',lw:1.6}],{xmin:-15,xmax:15,ymin:-40,ymax:2,xl:'lateral position (mm)',marks:[{y:-6,c:'#6d7378'}]});
+ $('tlbCap').textContent=`dB at ${T.zf} mm · −6 dB width ${fmt(B.wIn,2)} mm in-plane, ${fmt(B.wEl,2)} mm elevation`;
+ drawTLX();syncKeys('tl_')}
+function buildTL(){const H=$('ctlTL');const grp=(t,det)=>{const d=document.createElement(det?'details':'div');d.className='grp';d.innerHTML=det?`<summary>${t}</summary>`:`<h2>${t}</h2>`;H.appendChild(d);return d};
+ const sub=(host,cls)=>{const d=document.createElement('div');d.className=cls;host.appendChild(d);return d};
+ const m=()=>MAT[S.tl.mat];
+ const g1=grp('Element'),g1t=sub(g1,'thk'),g1f=sub(g1,'flx');
+ slider(g1,'tl_f','Centre frequency',0.5,15,0.05,'MHz',()=>m().mode==='flex'?S.tl.ff:m().c/(2*S.tl.t*1e-3)/1e6,v=>{if(m().mode==='flex')S.tl.ff=v;else S.tl.t=m().c/(2*v*1e6)*1e3});
+ slider(g1t,'tl_t','Thickness',0.05,3,0.005,'mm',()=>S.tl.t,v=>S.tl.t=v);
+ slider(g1f,'tl_tf','Film / gap thickness',0.1,5,0.05,'µm',()=>S.tl.tf,v=>S.tl.tf=v);
+ const g2=grp('Array');
+ slider(g2,'tl_N','Elements',1,128,1,'',()=>S.tl.N,v=>S.tl.N=v);
+ slider(g2,'tl_p','Pitch',0.05,15,0.005,'mm',()=>S.tl.w+S.tl.kerf,v=>S.tl.w=Math.max(0.02,v-S.tl.kerf));
+ slider(g2,'tl_kerf','Kerf',0,0.3,0.005,'mm',()=>S.tl.kerf,v=>{const p=S.tl.w+S.tl.kerf;S.tl.kerf=v;S.tl.w=Math.max(0.02,p-v)});
+ slider(g2,'tl_h','Element height',1,20,0.5,'mm',()=>S.tl.h,v=>S.tl.h=v);
+ slider(g2,'tl_rc','Lens focus (0 = flat)',0,120,1,'mm',()=>S.tl.rc,v=>S.tl.rc=v);
+ slider(g2,'tl_zf','Evaluation depth',5,120,1,'mm',()=>S.tl.zf,v=>S.tl.zf=v);
+ const g3=grp('Stack'),g3t=sub(g3,'thk'),g3f=sub(g3,'flx');
+ g3t.insertAdjacentHTML('beforeend',`<p class="lab">Backing</p><select id="tlBk" style="margin-bottom:14px"><option value="">Custom</option>${Object.entries(BACK).map(([kk,b])=>`<option value="${kk}">${b[0]} · ${b[1]} MRayl</option>`).join('')}</select>`);
+ slider(g3t,'tl_zb','Backing impedance',0.0004,30,0.1,'MRayl',()=>S.tl.zb,v=>{S.tl.zb=v;S.tl.bk='';$('tlBk').value=''});
+ slider(g3t,'tl_nm','Matching layers',0,1,1,'',()=>S.tl.nm,v=>S.tl.nm=v);
+ slider(g3t,'tl_zm','Matching impedance',1,15,0.1,'MRayl',()=>S.tl.zm,v=>S.tl.zm=v);
+ slider(g3t,'tl_dmf','Matching thickness (× λ/4)',0.3,2,0.01,'',()=>S.tl.dmf,v=>S.tl.dmf=v);
+ g3t.insertAdjacentHTML('beforeend','<button class="btn sm" id="tlOpt">Set optimum matching layer</button>');
+ slider(g3f,'tl_ql','Loaded Q in tissue',0.5,20,0.1,'',()=>S.tl.ql,v=>S.tl.ql=v);
+ const g4=grp('Drive & receive',true);
+ slider(g4,'tl_ncyc','Drive cycles',1,8,1,'',()=>S.tl.ncyc,v=>S.tl.ncyc=v);
+ slider(g4,'tl_rs','Pulser source resistance',1,100,1,'Ω',()=>S.tl.rs,v=>S.tl.rs=v);
+ slider(g4,'tl_rin','Receiver input resistance',50,2000,10,'Ω',()=>S.tl.rin,v=>S.tl.rin=v);
+ slider(g4,'tl_cc','Cable capacitance',0,300,5,'pF',()=>S.tl.ccab,v=>S.tl.ccab=v);
+ slider(g4,'tl_qm','Mechanical Q',2,1000,1,'',()=>S.tl.qm,v=>S.tl.qm=v);
+ bindSliders();$('tlBk').value=S.tl.bk||'';
+ $('tlBk').onchange=e=>{if(!e.target.value)return;S.tl.bk=e.target.value;S.tl.zb=BACK[e.target.value][1];changed()};
+ $('tlOpt').onclick=()=>{const mm=MAT[S.tl.mat];if(mm.mode==='flex')return;S.tl.nm=1;S.tl.zm=Math.round(Math.cbrt(mm.rho*mm.c*1.5e6**2)/1e5)/10;S.tl.dmf=1;changed()};
+ $('tlMat').onclick=e=>{const b=e.target.closest('[data-mat]');if(!b)return;const f=MAT[S.tl.mat].mode==='flex'?S.tl.ff:MAT[S.tl.mat].c/(2*S.tl.t*1e-3)/1e6;S.tl.mat=b.dataset.mat;const mm=MAT[S.tl.mat];S.tl.qm=mm.qm;if(mm.mode==='flex'){S.tl.ff=f;S.tl.tf=mm.tf;S.tl.ql=mm.ql}else S.tl.t=mm.c/(2*f*1e6)*1e3;changed()};
+ $('tlUse').onclick=()=>{const M=TLM;S.f=Math.round(M.fc/1e4)/100;S.el=S.tl.N;S.pitch=M.pitch;S.elev=S.tl.h;S.ass.sens=Math.round(cAbs(M.rc.pV)/100)/10;S.ass.il=Math.round(db(cAbs(M.rc.pe)));S.ass.cel=Math.round(M.C0*1e12+S.tl.ccab);syncSliders();changed();location.hash='#scan'}}
+
+/* ---------- beam ---------- */
+function renderBeam(){const B=S.bf;$('bfMeth').innerHTML=BFM.map(([kk,n])=>`<button data-bfm="${kk}" class="${kk===B.method?'on':''}">${n}</button>`).join('');
+ segOn('bfDisp','d',B.disp);$('bfPlay').textContent=bfPlay?'Pause':'Play';$('bfPlay').style.display=B.disp==='snap'?'':'none';
+ document.querySelectorAll('#ctlBF .cmp').forEach(e=>e.style.display=B.method==='comp'?'':'none');
+ bfCompute();drawField();
+ const G=BFS.G,lam=G.lam,D=G.N*G.p,Fn=B.zf/D;const tw=BFS.tw,ang=BFS.ang;let pk=0;tw.forEach((v,i)=>{if(v>tw[pk])pk=i});let l=pk,r=pk;while(l>0&&tw[l-1]<tw[l])l--;while(r<tw.length-1&&tw[r+1]<tw[r])r++;
+ const th=B.steer*Math.PI/180;const gl=[];for(const m of[-2,-1,1,2]){const s=Math.sin(th)+m*lam/G.p;if(Math.abs(s)<=1)gl.push(Math.asin(s)*180/Math.PI)}
+ let psl=-99,gll=-99;tw.forEach((v,i)=>{if(i>=l&&i<=r)return;if(gl.some(g=>Math.abs(ang[i]-g)<4))gll=Math.max(gll,v);else psl=Math.max(psl,v)});
+ plot('c_bfp',[{x:ang,y:BFS.rx,c:'#5cc98a'},{x:ang,y:BFS.tx,c:'#e3a33f'},{x:ang,y:tw,c:'#4cc3d9',lw:1.6}],{xmin:-80,xmax:80,ymin:-60,ymax:2,xl:'angle (°) at r = '+B.zf+' mm',marks:gl.map(g=>({x:g,t:'GL',c:'#e5534b'}))});
+ const tl=2*(B.zf+20)/1.54;const ev={das:64,dyn:64,cf:64,pw:1,comp:B.nang,sa:G.N}[B.method];const fps=1e6/(ev*tl);const Q=BFS.psf;const sphi=2*Math.PI*B.f*B.sigt*(1/1.54-1/2.8);
+ $('bfRo').innerHTML=[['Aperture',fmt(D,1),'mm',4,''],['F-number',fmt(Fn,2),'',4,''],['Lateral resolution',Q?fmt(Q.wl,2):'…','mm',4,''],['Axial resolution',Q?fmt(Q.wa,2):'…','mm',4,''],[gl.length?'Grating lobe':'Peak side lobe',gl.length?fmt(gll,1):psl>-98?fmt(psl,1):'—','dB',4,gl.length&&gll>-20?'bad-t':''],['Skull loss at focus',B.aberr&&Q?fmt(Q.loss,1):'off',B.aberr&&Q?'dB':'',B.aberr?5:4,B.aberr&&Q&&Q.loss<-3?'warn-t':'']]
+  .map(q=>`<div><span>${q[0]}${k(q[3])}</span><b class="${q[4]}">${q[1]}${q[2]?`<small>${q[2]}</small>`:''}</b></div>`).join('');
+ $('bfNote').textContent=(B.disp==='snap'?'Instantaneous pressure, auto gain. Amber elements are firing. ':'Continuous-wave intensity, 40 dB. ')+(B.method==='sa'?'Synthetic aperture: one element per event.':B.method==='pw'||B.method==='comp'?'Plane-wave transmit; focusing happens on receive.':'Focused transmit at the amber cross.')+(gl.length?' Red dashed lines: grating-lobe directions.':'')+` ${fmt(fps,0)} frames/s possible to ${B.zf+20} mm.`;
+ $('bfLim').innerHTML=`A ${fmt(D,1)} mm aperture at ${fmt(B.f,1)} MHz gives a ${fmt(1.206*lam*50/D,1)} mm beam at 50 mm${k(4)}. Halving that needs ${fmt(2*D,0)} mm of aperture, more than a 15–25 mm temporal window allows${k(3)}. `+(B.aberr?`Bone thickness variation of ${fmt(B.sigt,2)} mm adds ${fmt(sphi,2)} rad of phase error${k(5)}; this thin-screen model ignores refraction and shear waves.`:'Turn on skull aberration to see the bone’s effect.');
+ drawPSF();if(!BFS.psf){clearTimeout(bfPsfTimer);bfPsfTimer=setTimeout(()=>{bfRunPSF();if(view()==='beam')renderBeam()},140)}
+ $('psfNote').textContent=({das:'Fixed transmit and receive focus.',dyn:'Fixed transmit focus; receive focus follows depth.',pw:'One plane wave; dynamic receive.',comp:B.nang+' plane waves over ±'+fmt(B.span/2,0)+'°, summed coherently.',sa:'16 single-element emissions, two-way focused everywhere.',cf:'Dynamic receive weighted by the coherence factor (Hollman 1999).'})[B.method]+' Targets: focus, 3 mm lateral, 10 mm deeper.'}
+function buildBF(){const H=$('ctlBF');const grp=(t,det)=>{const d=document.createElement(det?'details':'div');d.className='grp';d.innerHTML=det?`<summary>${t}</summary>`:`<h2>${t}</h2>`;H.appendChild(d);return d};
+ const a=grp('Array');
+ slider(a,'bf_N','Active elements',4,128,1,'',()=>S.bf.N,v=>S.bf.N=v);
+ slider(a,'bf_p','Pitch',0.1,2,0.005,'mm',()=>S.bf.pitch,v=>S.bf.pitch=v);
+ slider(a,'bf_f','Frequency',0.5,10,0.05,'MHz',()=>S.bf.f,v=>S.bf.f=v);
+ a.insertAdjacentHTML('beforeend','<button class="btn sm" id="bfCopy">Copy array from scan</button>');
+ const t=grp('Transmit');
+ slider(t,'bf_st','Steering',-45,45,0.5,'°',()=>S.bf.steer,v=>S.bf.steer=v);
+ slider(t,'bf_zf','Focal depth',5,120,0.5,'mm',()=>S.bf.zf,v=>S.bf.zf=v);
+ slider(t,'bf_nc','Pulse cycles',1,6,1,'',()=>S.bf.ncyc,v=>S.bf.ncyc=v);
+ t.insertAdjacentHTML('beforeend',`<p class="lab">Apodisation</p><select id="bfAp"><option value="rect">Rectangular</option><option value="hann">Hann</option><option value="hamming">Hamming</option><option value="tukey">Tukey 0.5</option></select>`);
+ const c=document.createElement('div');c.className='cmp';c.style.marginTop='14px';t.appendChild(c);
+ slider(c,'bf_na','Compounding angles',2,21,1,'',()=>S.bf.nang,v=>S.bf.nang=v);
+ slider(c,'bf_sp','Angle span',2,40,1,'°',()=>S.bf.span,v=>S.bf.span=v);
+ const s=grp('Skull');
+ s.insertAdjacentHTML('beforeend','<label class="chk"><input type="checkbox" id="bfAb"> Apply skull aberration</label><label class="chk"><input type="checkbox" id="bfCo"> Ideal correction</label>');
+ slider(s,'bf_sg','Bone thickness variation',0,1,0.02,'mm',()=>S.bf.sigt,v=>S.bf.sigt=v);
+ slider(s,'bf_cl','Correlation length',0.5,10,0.5,'mm',()=>S.bf.corrLen,v=>S.bf.corrLen=v);
+ const e=grp('Channel errors',true);
+ slider(e,'bf_pe','Phase error σ',0,90,1,'°',()=>S.bf.phErr,v=>S.bf.phErr=v);
+ slider(e,'bf_ae','Amplitude error σ',0,50,1,'%',()=>S.bf.ampErr,v=>S.bf.ampErr=v);
+ bindSliders();$('bfAp').value=S.bf.apod;$('bfAb').checked=S.bf.aberr;$('bfCo').checked=S.bf.corr;
+ $('bfAp').onchange=e=>{S.bf.apod=e.target.value;changed()};$('bfAb').onchange=e=>{S.bf.aberr=e.target.checked;changed()};$('bfCo').onchange=e=>{S.bf.corr=e.target.checked;changed()};
+ $('bfMeth').onclick=e=>{const b=e.target.closest('[data-bfm]');if(!b)return;S.bf.method=b.dataset.bfm;changed()};
+ $('bfDisp').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.bf.disp=b.dataset.d;changed()};
+ $('bfPlay').onclick=()=>{bfPlay=!bfPlay;$('bfPlay').textContent=bfPlay?'Pause':'Play';drawField()};
+ $('bfCopy').onclick=()=>{Object.assign(S.bf,{N:Math.min(128,Math.max(4,S.el)),pitch:clamp(S.pitch,0.1,2),f:S.f,zf:clamp(S.gate,5,120),steer:clamp(S.steer,-45,45)});syncKeys('bf_');changed()}}
+
+/* ---------- devices ---------- */
+const MIT={id:'mit',n:'MIT wearable TCD',src:'mit13',load:null,p:{tech:{v:'Thesis work on a wearable transcranial Doppler: 2 MHz electronically steered phased array and automatic vessel search, compared with a 13 mm single element',c:2},f:{v:'2 MHz',c:2},el:U('see thesis'),rxc:U(),pwr:U(),size:U(),cont:U()}};
+const CAPS={prop:{A:'t',B:'t',M:'t',PW:'t',Color:'t'},tiny:{A:'y',B:'y',M:'y',PW:'p',Color:'n'},wpro:{A:'y',B:'y',M:'p',PW:'n',Color:'n'},ucsd:{A:'n',B:'n',M:'n',PW:'y',Color:'y'},mit:{A:'n',B:'n',M:'n',PW:'p',Color:'n'},tcd:{A:'n',B:'n',M:'p',PW:'y',Color:'n'},bfly:{A:'n',B:'n',M:'n',PW:'n',Color:'n'}};
+const CAPT={tiny:{PW:'Pulsed-wave Doppler shown on a flow phantom'},wpro:{M:'M-mode claimed',PW:'No Doppler'},ucsd:{Color:'Volumetric power Doppler',PW:'Spectral Doppler'},mit:{PW:'Designed for PW Doppler; see the thesis for what was demonstrated'},tcd:{M:'Power M-mode on some systems'},bfly:{A:'Product-dependent, not listed',B:'Product-dependent, not listed',M:'Product-dependent, not listed',PW:'Product-dependent, not listed',Color:'Product-dependent, not listed'},prop:{A:'Design target',B:'Design target',M:'Design target',PW:'Design target',Color:'Design target'}};
+function renderDevices(){const list=['prop','tiny','wpro','ucsd','mit','tcd','bfly'].map(id=>id==='mit'?MIT:PLAT.find(p=>p.id===id));
+ $('devGrid').innerHTML=list.map(p=>{const P=p.p;const v=o=>o?`${esc(o.v)}`:'—';const cl=o=>o?k(o.c):'';const s=SRC[sidx(p.src)]||{};const cap=CAPS[p.id];
+  const rows=[['Frequency',P.f],['Elements',P.el],['Receive channels',P.rxc],['Power',P.pwr],['Size',P.size],['Wear time',P.cont]];
+  return`<div class="pn dev ${S.dev===p.id?'cur':''}"><div class="pb"><h2>${esc(p.id==='prop'?'Proposed temple wearable':p.n)}</h2><p class="tech">${v(P.tech)}</p>
+   <dl class="mini">${rows.map(([n,o])=>`<dt>${n}${cl(o)}</dt><dd style="text-align:right;font-family:var(--sans);color:${o&&o.c!==7?'var(--t)':'var(--t3)'}">${v(o)}</dd>`).join('')}</dl>
+   <div class="caps">${Object.entries(cap).map(([m,st])=>`<span class="${st==='n'?'':st}" title="${esc((CAPT[p.id]||{})[m]||(st==='y'?'Reported':st==='n'?'Not reported':''))}">${m}</span>`).join('')}</div>
+   <div class="act">${p.load||p.id==='prop'?(S.dev===p.id?'<span class="cap" style="margin:0">Loaded in scan</span>':`<button class="btn sm" data-dev="${p.id}">Load in scan</button>`):'<span class="cap" style="margin:0">No published parameters to load</span>'}${s.u?`<a class="cap" style="margin:0 0 0 auto" href="${s.u}" target="_blank" rel="noopener">Source ↗</a>`:`<span class="cap" style="margin:0 0 0 auto" title="${esc(s.t||'')}">Source: see References</span>`}</div></div></div>`}).join('')}
+
+/* ---------- safety ---------- */
+function renderSafety(){const ac=acoustic();const P=powerBudget();const headP=P.drive*S.duty*(1-S.ass.eta)/1000;const Ts=S.ass.skin0+headP*S.ass.rth;
+ const G=[['Mechanical index',ac.MI,'',[[1.9,'FDA 1.9'],[0.7,'MIT 0.7']],2],['Thermal index, cranial',ac.TIC,'',[[1.0,'1.0'],[1.5,'MIT 1.5']],2],['Ispta.3',ac.ispta,'mW/cm²',[[720,'FDA 720'],[500,'MIT 500']],0],['Isppa.3',ac.isppa,'W/cm²',[[190,'FDA 190']],1],['Probe face temperature',Ts,'°C',[[41,'41'],[43,'IEC 43']],1]];
+ $('gauges').innerHTML=G.map(([n,v,u,L,d])=>{const lo=n.startsWith('Probe')?S.ass.skin0:0;const mx=Math.max(v,...L.map(l=>l[0]))*1.25;const pos=x=>clamp((x-lo)/(mx-lo)*100,0,100);const hard=Math.max(...L.map(l=>l[0]));const soft=Math.min(...L.map(l=>l[0]));const col=v>hard?'var(--red)':v>soft?'var(--amber)':'var(--green)';
+  return`<div class="gauge"><div class="top"><span>${n}${k(4)}</span><b style="color:${col}">${fmt(v,d)}${u?`<small>${u}</small>`:''}</b></div><div class="trk"><i style="width:${pos(v)}%;background:${col}"></i>${L.map(([x,t])=>`<u style="left:${pos(x)}%"><em>${t}</em></u>`).join('')}</div></div>`}).join('');
+ const wh=S.ass.mah*3.7/1000;const life=wh/(P.total/1000);
+ $('pwrRo').innerHTML=[['Total while scanning',fmt(P.total,0),'mW',4],['Battery life',fmt(life,1),'h',4],['Battery',fmt(wh,2),'Wh',6],['Heat in probe head',fmt(headP*1000,0),'mW',4]].map(r=>`<div><span>${r[0]}${k(r[3])}</span><b>${r[1]}<small>${r[2]}</small></b></div>`).join('');
+ const cols=['#e3a33f','#c98a3a','#5cc98a','#a28cf0','#7d6bc4','#4cc3d9'];const nm=['Element drive','Pulser IC (TX7332)','Receive AFE (AFE5832LP)','FPGA','MCU','Radio'];
+ $('pwrStk').innerHTML=P.items.map((it,i)=>`<i style="width:${it[1]/P.total*100}%;background:${cols[i]}" title="${nm[i]}: ${fmt(it[1],0)} mW"></i>`).join('');
+ $('pwrL').innerHTML=P.items.map((it,i)=>`<i style="background:${cols[i]}"></i><span>${nm[i]}${k(+it[2])}</span><b>${fmt(it[1],0)} mW</b>`).join('');
+ const b=CUR.b;const vmin=clamp(S.vpp*idb(S.alaraSnr-b.snrD),1,400);const sv=S.vpp;S.vpp=vmin;const ac2=acoustic();S.vpp=sv;const feas=b.h&&b.h.fill>0.01;
+ $('alaraRo').innerHTML=feas?`<div class="kv" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><div><span>Lowest TX voltage${k(4)}</span><b>${fmt(vmin,0)}<small>Vpp</small></b></div><div><span>MI at that level${k(4)}</span><b>${fmt(ac2.MI,2)}</b></div></div><button class="btn sm" id="alaraApply" ${Math.abs(vmin-S.vpp)<1?'disabled':''}>Apply ${fmt(vmin,0)} Vpp</button><p class="devnote">${vmin<S.vpp?`Saves ${fmt(db(S.vpp/vmin),1)} dB of output against ${S.vpp} Vpp.`:`Current ${S.vpp} Vpp is below what this SNR needs.`}</p>`:'<p class="devnote">No target in the beam on the scan view, so there is no signal level to protect.</p>';
+ const ab=$('alaraApply');if(ab)ab.onclick=()=>{S.vpp=Math.round(vmin);syncSliders();changed()};
+ const st=(v,l)=>v<=l?'<span class="ok-t">within</span>':'<span class="bad-t">exceeds</span>';
+ $('limTbl').innerHTML='<thead><tr><th>Quantity</th><th>Limit</th><th>Source</th><th>Now</th><th></th></tr></thead><tbody>'+[
+  ['Mechanical index','≤ 1.9','FDA Track 3',fmt(ac.MI,2),st(ac.MI,1.9)],['Ispta.3','≤ 720 mW/cm²','FDA Track 3',fmt(ac.ispta,0)+' mW/cm²',st(ac.ispta,720)],['Isppa.3','≤ 190 W/cm²','FDA Track 3',fmt(ac.isppa,1)+' W/cm²',st(ac.isppa,190)],
+  ['Orbital window (eye in beam)','Ispta.3 ≤ 50, MI ≤ 0.23, TI ≤ 1.0','FDA ophthalmic','—','<span class="cap" style="margin:0">temporal only</span>'],
+  ['Applied-part surface','≤ 43 °C on skin','IEC 60601-2-37',fmt(Ts,1)+' °C',st(Ts,43)],
+  ['Patient leakage, type BF','100 µA normal, 500 µA single fault','IEC 60601-1','—','<span class="cap" style="margin:0">bench test</span>'],
+  ['EMC, home use','ESD ±8 kV contact / ±15 kV air; 10 V/m','IEC 60601-1-2','—','<span class="cap" style="margin:0">test lab</span>'],
+  ['Skin contact over 24 h','Cytotoxicity, sensitisation, irritation','ISO 10993-1','—','<span class="cap" style="margin:0">material tests</span>']
+ ].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td><td class="n">${r[3]}</td><td>${r[4]}</td></tr>`).join('')+'</tbody>'}
+function buildSafety(){const H=$('ctlSafe');
+ slider(H,'s_vpp','TX voltage',5,200,1,'Vpp',()=>S.vpp,v=>S.vpp=v);
+ slider(H,'s_duty','Duty cycle',0.02,1,0.01,'',()=>S.duty,v=>S.duty=v);
+ slider(H,'s_ncyc','Cycles per pulse',1,20,1,'',()=>S.ncyc,v=>S.ncyc=v);
+ slider(H,'s_prf','PRF',0.2,20,0.05,'kHz',()=>S.prf/1000,v=>S.prf=Math.round(v*1000));
+ slider(H,'mah','Battery',100,3000,50,'mAh',()=>S.ass.mah,v=>S.ass.mah=v);
+ H.insertAdjacentHTML('beforeend',`<p class="lab">Radio</p><select id="radio"><option value="ble">BLE, results only</option><option value="wifi">Wi-Fi, raw data</option><option value="wired">Wired</option></select>`);
+ slider($('ctlAlara'),'alara','Target Doppler SNR',6,30,1,'dB',()=>S.alaraSnr,v=>S.alaraSnr=v);
+ bindSliders();$('radio').value=S.radio;$('radio').onchange=e=>{S.radio=e.target.value;changed()}}
+
+/* ---------- references ---------- */
+function buildRefs(){$('refs').innerHTML=SRC.map(s=>`<li>${esc(s.t)}${s.u?` <a href="${s.u}" target="_blank" rel="noopener">${esc(s.u.replace(/^https?:\/\//,'').slice(0,60))}</a>`:''}</li>`).join('');
+ $('evl').innerHTML=Object.keys(CL).map(c=>`<i class="ev e${c}" style="width:9px;height:9px"></i><span><b style="color:var(--t);font-weight:500">${CL[c]}</b> · ${CLD[c]}</span>`).join('');
+ const open=o=>{$('drawer').classList.toggle('on',o);$('scrim').classList.toggle('on',o)};$('refBtn').onclick=()=>open(true);$('refX').onclick=()=>open(false);$('scrim').onclick=()=>open(false);addEventListener('keydown',e=>{if(e.key==='Escape')open(false)})}
+
+/* ---------- routing ---------- */
+const VIEWS=['scan','transducer','beam','devices','safety'];
+function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'scan'}
+let CUR={};function compute(){CUR={b:budget(S.tgt,S.f)};return CUR}
+let pend=0,last=0;
+function render(){compute();const v=view();document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+ if(v==='scan')renderScan();else if(v==='transducer')renderTL();else if(v==='beam')renderBeam();else if(v==='devices')renderDevices();else renderSafety()}
+function changed(){DOP=null;save();cancelAnimationFrame(pend);pend=requestAnimationFrame(render)}
+let lastC=0;
+function loop(t){const v=view();if(!reduce&&v==='scan'&&t-last>45){anim=(t/1000/3.2)%1;last=t;drawAnat();if(MON==='pw')drawSpec2(t);else if(MON==='color'&&t-lastC>400){lastC=t;drawMonitor()}}
+ if(v==='beam'&&BFS&&S.bf.disp==='snap'&&bfPlay&&!reduce){const dt=Math.min(100,t-(window._bfl||t));window._bfl=t;bfT0=(bfT0+dt/1000*BFS.tmax/3.5)%BFS.tmax;if(t-(window._bfd||0)>45){window._bfd=t;drawField()}}else window._bfl=t;requestAnimationFrame(loop)}
+function start(){if(!S.dev)S.dev='prop';if(S.tgt==='sta')S.tgt='mca';S.zoom=1;if(!VIEWS.includes(location.hash.slice(1))&&location.hash)location.hash='#scan';
+ buildScan();buildTL();buildBF();buildSafety();buildRefs();bindSliders();
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(b){loadDevice(b.dataset.dev);location.hash='#scan'}});
+ addEventListener('hashchange',()=>{scrollTo(0,0);render()});new ResizeObserver(()=>{cancelAnimationFrame(pend);pend=requestAnimationFrame(render)}).observe(document.querySelector('main'));
+ if(fresh)loadDevice('prop');render();requestAnimationFrame(loop)}
+start();
+
+}
+</script>
+</body>
+</html>
